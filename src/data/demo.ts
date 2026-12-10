@@ -48,7 +48,7 @@ export function buildDemoData({ anchor, seed = DEMO_SEED }: { anchor: string; se
     year: '2025-26',
     brand: 'Démo',
     notes: 'Set fictif pour essayer l’application.',
-    isPreset: true,
+    isPreset: false,
     createdAt,
     archived: false,
   }

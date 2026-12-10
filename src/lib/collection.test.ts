@@ -51,6 +51,8 @@ describe('rareté', () => {
     expect(oddsRatio({ kind: 'insert', odds: '1:8' })).toBe(8)
     expect(oddsRatio({ kind: 'insert', odds: '1 : 24' })).toBe(24)
     expect(oddsRatio({ kind: 'base' })).toBe(1)
+    expect(oddsRatio({ kind: 'insert', odds: '1:12,000' })).toBe(12000)
+    expect(oddsRatio({ kind: 'autograph', odds: '1:134,280' })).toBe(134280)
     expect(isRareSection({ kind: 'insert', odds: '1:24' })).toBe(true)
     expect(isRareSection({ kind: 'insert', odds: '1:8' })).toBe(false)
     expect(isRareSection({ kind: 'autograph' })).toBe(true)

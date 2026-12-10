@@ -78,8 +78,9 @@ export function summarizeSet(set: CardSet, sections: Section[], cards: Card[], m
  * Autographes et pièces de matériel sans cote sont considérés très rares.
  */
 export function oddsRatio(section: Pick<Section, 'odds' | 'kind'>): number {
-  const m = section.odds?.replace(/\s/g, '').match(/^1[:/](\d+(?:[.,]\d+)?)$/)
-  if (m) return Number(m[1].replace(',', '.'))
+  // « 1:8 », « 1 : 24 », « 1:12,000 » (virgule = milliers), « 1:134,280 / 1:154,345 » (on garde la première).
+  const m = section.odds?.replace(/\s/g, '').match(/^1[:/](\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)/)
+  if (m) return Number(m[1].replace(/,/g, ''))
   if (section.kind === 'autograph' || section.kind === 'memorabilia') return 1000
   if (section.kind === 'base') return 1
   return 2

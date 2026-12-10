@@ -4,8 +4,11 @@ import './index.css'
 import App from './App.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { initPersistentStorage } from './lib/storage'
+import { repo } from './data/repository'
 import { cleanupDevServiceWorker } from './lib/pwa'
 
+// Sets préchargés (Tim Hortons…) : chacun n'est inséré qu'une fois dans la vie de l'application.
+void repo.seedPresetSets()
 void initPersistentStorage()
 // Le service worker (vite-plugin-pwa) est inscrit par <UpdateBanner />.
 void cleanupDevServiceWorker()

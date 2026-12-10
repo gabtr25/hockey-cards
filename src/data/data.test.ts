@@ -12,6 +12,8 @@ import {
   SetInUseError,
 } from './repository'
 import { progressOf, toHoldingMap } from '../lib/collection'
+import { PRESET_SETS } from './presets'
+import { buildPreset } from './presets/build'
 
 let n = 0
 let repo: DexieRepository
@@ -219,5 +221,115 @@ describe('validateBackup', () => {
       expect(r.data.cards).toHaveLength(demo.cards.length)
       expect(r.data.holdings).toHaveLength(demo.holdings.length)
     }
+  })
+})
+
+describe('sets préchargés', () => {
+  const total = PRESET_SETS.reduce((n, p) => n + p.cards.length, 0)
+  const seeded = (r: DexieRepository) => r.getMeta<string[]>('seededPresetSetIds')
+
+  it('premier lancement : chaque set inséré une fois, quantités à 0', async () => {
+    expect(await repo.seedPresetSets()).toEqual(['th-2025-26', 'th-2025-26-oly'])
+    const snap = await repo.getSnapshot()
+    expect(snap.sets.map((s) => s.id).sort()).toEqual(['th-2025-26', 'th-2025-26-oly'])
+    expect(snap.cards).toHaveLength(total)
+    expect(snap.holdings).toHaveLength(total)
+    expect(snap.holdings.every((h) => h.quantity === 0)).toBe(true)
+    expect(await seeded(repo)).toEqual(['th-2025-26', 'th-2025-26-oly'])
+  })
+
+  it('relancer : aucun doublon', async () => {
+    await repo.seedPresetSets()
+    expect(await repo.seedPresetSets()).toEqual([])
+    expect((await repo.getSnapshot()).sets).toHaveLength(2)
+  })
+
+  it('double montage (StrictMode) : appels simultanés, insertion unique', async () => {
+    const res = await Promise.all([repo.seedPresetSets(), repo.seedPresetSets()])
+    expect(res.flat().sort()).toEqual(['th-2025-26', 'th-2025-26-oly'])
+    const snap = await repo.getSnapshot()
+    expect(snap.sets).toHaveLength(2)
+    expect(snap.cards).toHaveLength(total)
+  })
+
+  it('deux onglets (deux connexions à la même base) : insertion unique', async () => {
+    const name = `test-tabs-${n++}`
+    const a = new DexieRepository(new CardsDB(name))
+    const b = new DexieRepository(new CardsDB(name))
+    const res = await Promise.all([a.seedPresetSets(), b.seedPresetSets()])
+    expect(res.flat().sort()).toEqual(['th-2025-26', 'th-2025-26-oly'])
+    expect((await a.getSnapshot()).sets).toHaveLength(2)
+    expect(await seeded(b)).toHaveLength(2)
+  })
+
+  it('set archivé ou supprimé : jamais réinséré', async () => {
+    await repo.seedPresetSets()
+    await repo.setSetArchived('th-2025-26', true)
+    await repo.deleteSet('th-2025-26-oly')
+    expect(await repo.seedPresetSets()).toEqual([])
+    const snap = await repo.getSnapshot({ includeArchived: true })
+    expect(snap.sets.map((s) => [s.id, s.archived])).toEqual([['th-2025-26', true]])
+  })
+
+  it('nouveau set préchargé dans une mise à jour : ajouté sans toucher aux données', async () => {
+    await repo.seedPresetSets()
+    const id = (await repo.getSetContent('th-2025-26'))!.cards[0].id
+    await repo.setQuantity(id, 3)
+    const extra = buildPreset({
+      id: 'mcdo-2003-04',
+      name: 'McDonald’s 2003-04',
+      year: '2003-04',
+      brand: 'Upper Deck',
+      sections: [{ slug: 'base', name: 'Base', kind: 'base', cards: [['1', 'Un'], ['2', 'Deux']] }],
+    })
+    expect(await repo.seedPresetSets([...PRESET_SETS, extra])).toEqual(['mcdo-2003-04'])
+    expect(await qtyOf(id)).toBe(3)
+    expect((await repo.getSnapshot()).sets).toHaveLength(3)
+  })
+
+  it('les cartes d’un set préchargé ne peuvent pas être retirées', async () => {
+    await repo.seedPresetSets()
+    const c = (await repo.getSetContent('th-2025-26'))!
+    await expect(
+      repo.saveSetContent({
+        set: { ...c.set },
+        sections: c.sections.map((s) => ({ ...s, key: s.id })),
+        cards: c.cards.slice(1).map((x) => ({ ...x, sectionKey: x.sectionId })),
+      }),
+    ).rejects.toBeInstanceOf(PresetLockedError)
+  })
+
+  it('paquet avec un numéro d’insertion (« ai5 » → AI-5)', async () => {
+    await repo.seedPresetSets()
+    const c = (await repo.getSetContent('th-2025-26'))!
+    const card = c.cards.find((x) => x.number === 'AI-5')!
+    expect(card.player).toBe('Ryan Nugent-Hopkins')
+    const { kinds } = await repo.savePack({ setId: 'th-2025-26', date: '2026-12-01', cardIds: [card.id] })
+    expect(kinds).toEqual(['new'])
+  })
+
+  it('importer une sauvegarde : ses sets préchargés sont notés, les absents reviennent au prochain lancement', async () => {
+    await repo.seedPresetSets()
+    await repo.setQuantity('th-2025-26:1', 2)
+    const backup = await repo.exportAll()
+    const onlyMain = {
+      ...backup,
+      sets: backup.sets.filter((s) => s.id === 'th-2025-26'),
+      sections: backup.sections.filter((s) => s.setId === 'th-2025-26'),
+      cards: backup.cards.filter((x) => x.setId === 'th-2025-26'),
+      holdings: backup.holdings.filter((h) => h.cardId.startsWith('th-2025-26:')),
+    }
+    const other = new DexieRepository(new CardsDB(`test-import-${n++}`))
+    await other.seedPresetSets()
+    await other.replaceAll(onlyMain)
+    expect(await seeded(other)).toEqual(['th-2025-26'])
+    expect(await other.seedPresetSets()).toEqual(['th-2025-26-oly'])
+    const snap = await other.getSnapshot()
+    expect(snap.sets).toHaveLength(2)
+    expect(snap.holdings.find((h) => h.cardId === 'th-2025-26:1')?.quantity).toBe(2)
+  })
+
+  it('le set de démo n’est pas préchargé', () => {
+    expect(buildDemoData({ anchor: DEMO_TEST_ANCHOR }).sets[0].isPreset).toBe(false)
   })
 })

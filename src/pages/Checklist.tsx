@@ -368,7 +368,7 @@ function SectionGroup({
       </h2>
       {!collapsed && (
         <div id={panelId}>
-          <div className="hidden grid-cols-[5.5rem_minmax(0,1fr)_10rem_8.5rem_9.5rem_8rem_3rem] items-center gap-3 border-y border-line bg-page/60 px-5 py-2 text-[0.85rem] font-semibold text-ink-2 lg:grid">
+          <div className="hidden grid-cols-[5.5rem_minmax(0,1fr)_10rem_8.5rem_9.5rem_8rem_3rem] items-center gap-3 border-y border-line bg-page/60 px-5 py-2 text-[0.85rem] font-semibold text-ink-2 xl:grid">
             <span>{t.checklist.colNumber}</span>
             <span>{t.checklist.colPlayer}</span>
             <span>{t.checklist.colTeam}</span>
@@ -409,12 +409,13 @@ function CardRow({
       aria-label={`${card.number} ${card.player}. ${c.qtyLabel(card.number, q)}`}
       className={`border-b border-line/70 px-5 py-2.5 last:border-b-0 focus:outline-none focus-visible:bg-gold-bg/50 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-gold`}
     >
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 lg:grid lg:grid-cols-[5.5rem_minmax(0,1fr)_10rem_8.5rem_9.5rem_8rem_3rem]">
-        <span className={`font-display tabular w-16 text-[1.15rem] font-bold lg:w-auto ${q ? 'text-ink' : 'text-ink-2'}`}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 xl:grid xl:grid-cols-[5.5rem_minmax(0,1fr)_10rem_8.5rem_9.5rem_8rem_3rem]">
+        <span className={`font-display tabular w-20 text-[1.15rem] font-bold xl:w-auto ${q ? 'text-ink' : 'text-ink-2'}`}>
           {card.number}
         </span>
-        <span className="min-w-0 flex-1 lg:flex-none">
+        <span className="min-w-[10rem] flex-1 xl:min-w-0 xl:flex-none">
           <span className={`block truncate font-semibold ${q ? 'text-ink' : 'text-ink-2'}`}>{card.player}</span>
+          {card.team && <span className="block truncate text-[0.9rem] text-ink-2 xl:hidden">{card.team}</span>}
           {(card.details || holding?.note) && (
             <span className="block truncate text-[0.9rem] text-ink-2">
               {card.details}
@@ -423,11 +424,11 @@ function CardRow({
             </span>
           )}
         </span>
-        <span className="hidden truncate text-ink-2 lg:block">{card.team}</span>
+        <span className="hidden truncate text-ink-2 xl:block">{card.team}</span>
         <span>
           <StatusChip quantity={q} />
         </span>
-        <span className="lg:justify-self-center">
+        <span className="xl:justify-self-center">
           <QtyControl quantity={q} onChange={onAdjust} label={c.qtyLabel(card.number, q)} />
         </span>
         <ValueInput cardId={card.id} number={card.number} value={holding?.value} />
@@ -509,7 +510,7 @@ function NoteEditor({ cardId, note, onDone }: { cardId: string; note: string | u
     onDone()
   }
   return (
-    <div className="mt-3 mb-1 flex flex-wrap items-end gap-3 lg:ml-[6.25rem]">
+    <div className="mt-3 mb-1 flex flex-wrap items-end gap-3 xl:ml-[6.25rem]">
       <label className="min-w-[16rem] flex-1">
         <span className="field-label">{t.checklist.noteLabel}</span>
         <input

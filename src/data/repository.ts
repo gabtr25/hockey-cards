@@ -7,6 +7,7 @@ import {
   type Section,
   type Trade,
 } from './db'
+import { PRESET_SETS, PRESET_SET_IDS, type PresetSet } from './presets'
 import { BACKUP_APP_ID, BACKUP_VERSION, type BackupData, type BackupFile } from './backup'
 import { normalizeNumber } from '../lib/cardNumber'
 import { classifyPack, countIds, tradeDelta, type PackEntryKind } from '../lib/collection'
@@ -49,6 +50,8 @@ export type MetaKey =
   | 'lastBackupAt'
   /** Dernier set utilisé pour ouvrir un paquet ou faire un échange. */
   | 'lastSetId'
+  /** Sets préchargés déjà insérés une fois : jamais réinsérés, même archivés ou supprimés. */
+  | 'seededPresetSetIds'
 
 /**
  * Point d'accès unique aux données. Les composants ne parlent qu'à cette
@@ -64,6 +67,12 @@ export interface Repository {
   setSetArchived(id: string, archived: boolean): Promise<void>
   /** Refuse (SetInUseError) si des paquets ou des échanges utilisent ce set. */
   deleteSet(id: string): Promise<void>
+
+  /**
+   * Insère chaque set préchargé jamais inséré (un set = une transaction), puis le note
+   * dans `seededPresetSetIds`. Renvoie les identifiants ajoutés.
+   */
+  seedPresetSets(presets?: readonly PresetSet[]): Promise<string[]>
 
   // Possession
   setQuantity(cardId: string, quantity: number): Promise<void>
@@ -92,7 +101,10 @@ export interface Repository {
 
   // Sauvegarde
   exportAll(): Promise<BackupFile>
-  /** Remplace TOUTES les données par le contenu de la sauvegarde. */
+  /**
+   * Remplace TOUTES les données par le contenu de la sauvegarde. Les sets préchargés présents
+   * dans la sauvegarde sont notés comme insérés; les autres le seront au prochain lancement.
+   */
   replaceAll(data: BackupData): Promise<void>
 
   subscribe(listener: () => void): () => void
@@ -294,6 +306,37 @@ export class DexieRepository implements Repository {
     this.emit()
   }
 
+  /* Sets préchargés */
+  async seedPresetSets(presets: readonly PresetSet[] = PRESET_SETS) {
+    const { db } = this
+    const added: string[] = []
+    for (const preset of presets) {
+      // Une transaction par set : IndexedDB met en file deux appels simultanés (StrictMode, deux onglets),
+      // le second voit l'identifiant déjà noté et ne fait rien.
+      const inserted = await db.transaction('rw', [db.sets, db.sections, db.cards, db.holdings, db.meta], async () => {
+        const seeded = ((await db.meta.get('seededPresetSetIds'))?.value as string[] | undefined) ?? []
+        if (seeded.includes(preset.set.id)) return false
+        let didInsert = false
+        if (!(await db.sets.get(preset.set.id))) {
+          const now = nowIso()
+          await db.sets.add({ ...preset.set, createdAt: now })
+          await db.sections.bulkPut(preset.sections)
+          await db.cards.bulkPut(preset.cards)
+          const existing = new Set((await db.holdings.bulkGet(preset.cards.map((c) => c.id))).map((h) => h?.cardId))
+          await db.holdings.bulkPut(
+            preset.cards.filter((c) => !existing.has(c.id)).map((c) => ({ cardId: c.id, quantity: 0, updatedAt: now })),
+          )
+          didInsert = true
+        }
+        await db.meta.put({ key: 'seededPresetSetIds', value: [...seeded, preset.set.id] })
+        return didInsert
+      })
+      if (inserted) added.push(preset.set.id)
+    }
+    if (added.length) this.emit()
+    return added
+  }
+
   /* Possession */
   private async patchHolding(cardId: string, patch: (h: Holding) => Holding) {
     const cur = (await this.db.holdings.get(cardId)) ?? { cardId, quantity: 0, updatedAt: nowIso() }
@@ -456,8 +499,11 @@ export class DexieRepository implements Repository {
   async replaceAll(data: BackupData) {
     const { db } = this
     const tables = [db.sets, db.sections, db.cards, db.holdings, db.packs, db.trades]
-    await db.transaction('rw', tables, async () => {
+    await db.transaction('rw', [...tables, db.meta], async () => {
       await Promise.all(tables.map((t) => t.clear()))
+      // Les sets préchargés de la sauvegarde comptent comme insérés; les absents seront ajoutés au prochain lancement.
+      const present = new Set(data.sets.map((s) => s.id))
+      await db.meta.put({ key: 'seededPresetSetIds', value: PRESET_SET_IDS.filter((id) => present.has(id)) })
       await db.sets.bulkPut(data.sets)
       await db.sections.bulkPut(data.sections)
       await db.cards.bulkPut(data.cards)

@@ -5,7 +5,8 @@
  * - Checklist Insider : https://www.checklistinsider.com/2025-26-upper-deck-tim-hortons-hockey
  * - Checklist Center : https://www.checklistcenter.com/2025-26-upper-deck-tim-hortons-hockey-card-checklist/
  * Quand elles divergent, on garde la valeur de Checklist Insider (la plus détaillée : numéros des cartes
- * autographiées et des chandails) et la carte porte « À vérifier » dans ses détails.
+ * autographiées et des chandails) et la carte porte « À vérifier » dans ses détails, jusqu'à confirmation
+ * (correctif 2 : plus aucune divergence ouverte).
  * Équipes des cartes autographiées et des chandails : Checklist Center (Checklist Insider ne les donne pas).
  * Noms recopiés tels que publiés.
  */
@@ -43,8 +44,6 @@ const VAN = 'Vancouver Canucks'
 const VGK = 'Vegas Golden Knights'
 const WSH = 'Washington Capitals'
 const WPG = 'Winnipeg Jets'
-
-const AV = 'À vérifier'
 
 const base: CardRow[] = [
   ['1', 'Tim Horton', TOR],
@@ -262,8 +261,8 @@ export const TIM_HORTONS_2025_26 = buildPreset({
       slug: 'ai',
       name: 'Above the Ice',
       kind: 'insert',
-      // Checklist Insider : 1:8; Checklist Center : 1:18. À vérifier sur l'emballage.
-      odds: `1:8 (${AV})`,
+      // Checklist Center indiquait 1:18; 1:8 confirmé (correctif 2).
+      odds: '1:8',
       cards: [
         ['AI-1', 'Josh Morrissey', WPG],
         ['AI-2', 'Anders Lee', NYI],
@@ -417,11 +416,11 @@ export const TIM_HORTONS_2025_26 = buildPreset({
         ['S-JS', 'Jake Sanderson', OTT, 'Autographe'],
         ['S-KM', "K'Andre Miller", NYR, 'Autographe'],
         ['S-MC', 'Matt Coronato', CGY, 'Autographe'],
-        // Checklist Center liste Patrick Maroon et Ryan Reaves à la place de Knies et Knight.
-        ['S-MK', 'Matthew Knies', undefined, `Autographe · ${AV}`],
+        // Knies et Knight confirmés (Checklist Center listait Maroon et Reaves par erreur) : correctif 2.
+        ['S-MK', 'Matthew Knies', TOR, 'Autographe'],
         ['S-NH', 'Nils Hoglander', VAN, 'Autographe'],
         ['S-QH', 'Quinn Hughes', VAN, 'Autographe'],
-        ['S-SK', 'Spencer Knight', undefined, `Autographe · ${AV}`],
+        ['S-SK', 'Spencer Knight', CHI, 'Autographe'],
         ['S-SS', 'Stuart Skinner', EDM, 'Autographe'],
         ['S-VD', 'Vince Dunn', SEA, 'Autographe'],
       ],

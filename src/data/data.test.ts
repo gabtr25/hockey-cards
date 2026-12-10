@@ -227,28 +227,30 @@ describe('validateBackup', () => {
 describe('sets préchargés', () => {
   const total = PRESET_SETS.reduce((n, p) => n + p.cards.length, 0)
   const seeded = (r: DexieRepository) => r.getMeta<string[]>('seededPresetSetIds')
+  const ALL = PRESET_SETS.map((p) => p.set.id)
+  const sorted = (ids: string[]) => [...ids].sort()
 
   it('premier lancement : chaque set inséré une fois, quantités à 0', async () => {
-    expect(await repo.seedPresetSets()).toEqual(['th-2025-26', 'th-2025-26-oly'])
+    expect(await repo.seedPresetSets()).toEqual(ALL)
     const snap = await repo.getSnapshot()
-    expect(snap.sets.map((s) => s.id).sort()).toEqual(['th-2025-26', 'th-2025-26-oly'])
+    expect(snap.sets.map((s) => s.id).sort()).toEqual(sorted(ALL))
     expect(snap.cards).toHaveLength(total)
     expect(snap.holdings).toHaveLength(total)
     expect(snap.holdings.every((h) => h.quantity === 0)).toBe(true)
-    expect(await seeded(repo)).toEqual(['th-2025-26', 'th-2025-26-oly'])
+    expect(await seeded(repo)).toEqual(ALL)
   })
 
   it('relancer : aucun doublon', async () => {
     await repo.seedPresetSets()
     expect(await repo.seedPresetSets()).toEqual([])
-    expect((await repo.getSnapshot()).sets).toHaveLength(2)
+    expect((await repo.getSnapshot()).sets).toHaveLength(ALL.length)
   })
 
   it('double montage (StrictMode) : appels simultanés, insertion unique', async () => {
     const res = await Promise.all([repo.seedPresetSets(), repo.seedPresetSets()])
-    expect(res.flat().sort()).toEqual(['th-2025-26', 'th-2025-26-oly'])
+    expect(res.flat().sort()).toEqual(sorted(ALL))
     const snap = await repo.getSnapshot()
-    expect(snap.sets).toHaveLength(2)
+    expect(snap.sets).toHaveLength(ALL.length)
     expect(snap.cards).toHaveLength(total)
   })
 
@@ -257,9 +259,9 @@ describe('sets préchargés', () => {
     const a = new DexieRepository(new CardsDB(name))
     const b = new DexieRepository(new CardsDB(name))
     const res = await Promise.all([a.seedPresetSets(), b.seedPresetSets()])
-    expect(res.flat().sort()).toEqual(['th-2025-26', 'th-2025-26-oly'])
-    expect((await a.getSnapshot()).sets).toHaveLength(2)
-    expect(await seeded(b)).toHaveLength(2)
+    expect(res.flat().sort()).toEqual(sorted(ALL))
+    expect((await a.getSnapshot()).sets).toHaveLength(ALL.length)
+    expect(await seeded(b)).toHaveLength(ALL.length)
   })
 
   it('set archivé ou supprimé : jamais réinséré', async () => {
@@ -268,7 +270,11 @@ describe('sets préchargés', () => {
     await repo.deleteSet('th-2025-26-oly')
     expect(await repo.seedPresetSets()).toEqual([])
     const snap = await repo.getSnapshot({ includeArchived: true })
-    expect(snap.sets.map((s) => [s.id, s.archived])).toEqual([['th-2025-26', true]])
+    expect(snap.sets.map((s) => [s.id, s.archived])).toEqual([
+      ['th-2025-26', true],
+      ['th-2024-25', false],
+      ['th-2024-25-rr', false],
+    ])
   })
 
   it('nouveau set préchargé dans une mise à jour : ajouté sans toucher aux données', async () => {
@@ -284,7 +290,7 @@ describe('sets préchargés', () => {
     })
     expect(await repo.seedPresetSets([...PRESET_SETS, extra])).toEqual(['mcdo-2003-04'])
     expect(await qtyOf(id)).toBe(3)
-    expect((await repo.getSnapshot()).sets).toHaveLength(3)
+    expect((await repo.getSnapshot()).sets).toHaveLength(ALL.length + 1)
   })
 
   it('les cartes d’un set préchargé ne peuvent pas être retirées', async () => {
@@ -323,9 +329,9 @@ describe('sets préchargés', () => {
     await other.seedPresetSets()
     await other.replaceAll(onlyMain)
     expect(await seeded(other)).toEqual(['th-2025-26'])
-    expect(await other.seedPresetSets()).toEqual(['th-2025-26-oly'])
+    expect(await other.seedPresetSets()).toEqual(ALL.filter((id) => id !== 'th-2025-26'))
     const snap = await other.getSnapshot()
-    expect(snap.sets).toHaveLength(2)
+    expect(snap.sets).toHaveLength(ALL.length)
     expect(snap.holdings.find((h) => h.cardId === 'th-2025-26:1')?.quantity).toBe(2)
   })
 
@@ -356,14 +362,19 @@ describe('corrections des sets préchargés (presetPatchVersion)', () => {
     const p = PRESET_SETS.find((x) => x.set.id === 'th-2025-26')!
     return {
       ...p,
-      sections: p.sections.map((s) => (s.id === 'th-2025-26:ai' ? { ...s, odds: '1:8' } : s)),
-      cards: p.cards.map((c) =>
-        c.id === 'th-2025-26:AA-4'
-          ? { ...c, team: 'Toronto Maple Leafs' }
-          : c.id === 'th-2025-26:TDP'
-            ? { ...c, details: 'Échange postal · sans numéro imprimé · À vérifier' }
-            : c,
-      ),
+      sections: p.sections.map((s) => (s.id === 'th-2025-26:ai' ? { ...s, odds: '1:8 (À vérifier)' } : s)),
+      cards: p.cards.map((c) => {
+        if (c.id === 'th-2025-26:AA-4') return { ...c, team: 'Toronto Maple Leafs' }
+        if (c.id === 'th-2025-26:TDP') return { ...c, details: 'Échange postal · sans numéro imprimé · À vérifier' }
+        // État publié avant le correctif 2 (avec une vieille orthographe Maroon/Reaves à effacer).
+        if (c.id === 'th-2025-26:S-MK' || c.id === 'th-2025-26:S-SK') {
+          const { team: _t, ...rest } = c
+          void _t
+          const alias = c.id === 'th-2025-26:S-MK' ? 'Patrick Maroon' : 'Ryan Reaves'
+          return { ...rest, details: 'Autographe · À vérifier', aliases: [alias] }
+        }
+        return c
+      }),
     }
   }
 
@@ -381,9 +392,31 @@ describe('corrections des sets préchargés (presetPatchVersion)', () => {
     expect(card('th-2025-26-oly:GM-7').player).toBe('Brent Burns')
     expect(card('th-2025-26:AA-4').team).toBe('Tampa Bay Lightning')
     expect(card('th-2025-26:TDP').details).not.toContain('À vérifier')
-    expect(snap.sections.find((s) => s.id === 'th-2025-26:ai')?.odds).toBe('1:8 (À vérifier)')
+    expect(snap.sections.find((s) => s.id === 'th-2025-26:ai')?.odds).toBe('1:8')
+    expect(card('th-2025-26:S-MK')).toEqual(expect.objectContaining({ player: 'Matthew Knies', team: 'Toronto Maple Leafs', details: 'Autographe' }))
+    expect(card('th-2025-26:S-SK')).toEqual(expect.objectContaining({ player: 'Spencer Knight', team: 'Chicago Blackhawks', details: 'Autographe' }))
+    expect(card('th-2025-26:S-MK').aliases).toBeUndefined()
+    expect(card('th-2025-26:S-SK').aliases).toBeUndefined()
     expect(snap.holdings).toEqual(before)
-    expect(await repo.getMeta('presetPatchVersion')).toBe(1)
+    expect(await repo.getMeta('presetPatchVersion')).toBe(2)
+  })
+
+  it('correctif 2 sur une base déjà au correctif 1 : Above the Ice, Knies, Knight; quantités intactes', async () => {
+    await repo.seedPresetSets([oldMain(), oldOly()])
+    await repo.setMeta('presetPatchVersion', 1)
+    await repo.setQuantity('th-2025-26:S-MK', 1)
+    await repo.setQuantity('th-2025-26:AI-5', 3)
+    await repo.setNote('th-2025-26:S-SK', 'signée devant moi')
+    const before = (await repo.getSnapshot()).holdings
+
+    expect(await repo.applyPresetPatches()).toBeGreaterThan(0)
+    const snap = await repo.getSnapshot()
+    expect(snap.sections.find((s) => s.id === 'th-2025-26:ai')?.odds).toBe('1:8')
+    const mk = snap.cards.find((c) => c.id === 'th-2025-26:S-MK')!
+    expect([mk.team, mk.details, mk.aliases]).toEqual(['Toronto Maple Leafs', 'Autographe', undefined])
+    expect(snap.cards.find((c) => c.id === 'th-2025-26:S-SK')!.team).toBe('Chicago Blackhawks')
+    expect(snap.holdings).toEqual(before)
+    expect(await repo.getMeta('presetPatchVersion')).toBe(2)
   })
 
   it('appliqué une seule fois par version', async () => {
@@ -391,15 +424,15 @@ describe('corrections des sets préchargés (presetPatchVersion)', () => {
     await repo.applyPresetPatches()
     expect(await repo.applyPresetPatches()).toBe(0)
     // Une version plus récente recopie à nouveau.
-    expect(await repo.applyPresetPatches(PRESET_SETS, 2)).toBe(0)
-    expect(await repo.getMeta('presetPatchVersion')).toBe(2)
+    expect(await repo.applyPresetPatches(PRESET_SETS, 3)).toBe(0)
+    expect(await repo.getMeta('presetPatchVersion')).toBe(3)
   })
 
   it('base neuve : rien à corriger, set archivé ou supprimé ignoré sans erreur', async () => {
     await repo.seedPresetSets()
     await repo.deleteSet('th-2025-26-oly')
     expect(await repo.applyPresetPatches()).toBe(0)
-    expect((await repo.getSnapshot({ includeArchived: true })).sets).toHaveLength(1)
+    expect((await repo.getSnapshot({ includeArchived: true })).sets.map((s) => s.id)).not.toContain('th-2025-26-oly')
   })
 
   it('importer une vieille sauvegarde réapplique les corrections', async () => {
@@ -528,5 +561,45 @@ describe('Set vedette (carte de bienvenue)', () => {
     const archived = later.map((s) => (s.id === 'th-2025-26' ? { ...s, archived: true } : s))
     expect(welcomeSetFor(archived, FEATURED_PRESET_ID)?.id).toBe('th-2025-26-oly')
     expect(welcomeSetFor([], FEATURED_PRESET_ID)).toBeUndefined()
+  })
+})
+
+describe('Sets 2024-25 ajoutés à une application déjà utilisée', () => {
+  const only2025 = () => PRESET_SETS.filter((p) => p.set.year === '2025-26')
+
+  it('insérés une seule fois au lancement suivant; quantités 2025-26 intactes; correctif appliqué', async () => {
+    // Application d'avant : seulement les sets 2025-26, avec des cartes et un paquet.
+    await repo.seedPresetSets(only2025())
+    await repo.setQuantity('th-2025-26:87', 3)
+    await repo.quickAdd('th-2025-26-oly:1')
+    await repo.savePack({ setId: 'th-2025-26', date: '2026-11-30', cardIds: ['th-2025-26:AI-5', 'th-2025-26:2'] })
+    const before = (await repo.getSnapshot()).holdings
+    expect((await repo.listSets()).map((s) => s.id).sort()).toEqual(['th-2025-26', 'th-2025-26-oly'])
+
+    // Lancement suivant (main.tsx) : semis par set, puis correctifs.
+    await repo.seedPresetSets()
+    await repo.applyPresetPatches()
+    await repo.seedPresetSets()
+    const snap = await repo.getSnapshot()
+    expect(snap.sets.map((s) => s.id)).toEqual(['th-2025-26', 'th-2025-26-oly', 'th-2024-25', 'th-2024-25-rr'])
+    expect(snap.cards.filter((c) => c.setId === 'th-2024-25')).toHaveLength(277)
+    expect(snap.cards.filter((c) => c.setId === 'th-2024-25-rr')).toHaveLength(198)
+    // Quantités d'avant inchangées; les nouvelles cartes à 0.
+    for (const h of before) expect(snap.holdings.find((x) => x.cardId === h.cardId)).toEqual(h)
+    expect(snap.holdings.filter((h) => h.cardId.startsWith('th-2024-25')).every((h) => h.quantity === 0)).toBe(true)
+    expect(await repo.getMeta('seededPresetSetIds')).toEqual(expect.arrayContaining(['th-2024-25', 'th-2024-25-rr']))
+    expect(snap.sections.find((s) => s.id === 'th-2025-26:ai')?.odds).toBe('1:8')
+  })
+
+  it('un set 2024-25 supprimé n’est pas réinséré', async () => {
+    await repo.seedPresetSets()
+    await repo.deleteSet('th-2024-25-rr')
+    await repo.seedPresetSets()
+    expect((await repo.listSets()).map((s) => s.id)).not.toContain('th-2024-25-rr')
+  })
+
+  it('Collections : saison la plus récente en premier', async () => {
+    await repo.seedPresetSets()
+    expect((await repo.listSets()).map((s) => s.year)).toEqual(['2025-26', '2025-26', '2024-25', '2024-25'])
   })
 })

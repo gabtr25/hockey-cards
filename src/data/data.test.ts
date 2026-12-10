@@ -603,3 +603,64 @@ describe('Sets 2024-25 ajoutés à une application déjà utilisée', () => {
     expect((await repo.listSets()).map((s) => s.year)).toEqual(['2025-26', '2025-26', '2024-25', '2024-25'])
   })
 })
+
+describe('Épingler un set', () => {
+  it('épingle et retire l’épingle; persiste', async () => {
+    await repo.seedPresetSets()
+    await repo.setSetPinned('th-2024-25', true)
+    expect((await repo.listSets()).find((s) => s.id === 'th-2024-25')?.pinned).toBe(true)
+    await repo.setSetPinned('th-2024-25', false)
+    expect((await repo.listSets()).find((s) => s.id === 'th-2024-25')).not.toHaveProperty('pinned')
+    await repo.setSetPinned('inconnu', true) // sans effet, sans erreur
+  })
+
+  it('le correctif des presets ne touche jamais à l’épingle (ni aux quantités)', async () => {
+    const old = PRESET_SETS.map((p) =>
+      p.set.id === 'th-2025-26'
+        ? { ...p, sections: p.sections.map((s) => (s.id === 'th-2025-26:ai' ? { ...s, odds: '1:8 (À vérifier)' } : s)) }
+        : p,
+    )
+    await repo.seedPresetSets(old)
+    await repo.setSetPinned('th-2024-25', true)
+    await repo.setSetPinned('th-2025-26', true)
+    await repo.setQuantity('th-2024-25:1', 2)
+    await repo.setMeta('presetPatchVersion', 1)
+
+    expect(await repo.applyPresetPatches()).toBeGreaterThan(0)
+    await repo.seedPresetSets()
+    const sets = await repo.listSets()
+    expect(sets.filter((s) => s.pinned).map((s) => s.id).sort()).toEqual(['th-2024-25', 'th-2025-26'])
+    expect(await qtyOf('th-2024-25:1')).toBe(2)
+    expect((await repo.getSetContent('th-2025-26'))!.sections.find((s) => s.id === 'th-2025-26:ai')?.odds).toBe('1:8')
+    // Les presets n'ont jamais d'épingle.
+    expect(PRESET_SETS.some((p) => 'pinned' in p.set)).toBe(false)
+  })
+
+  it('modifier le set ne retire pas l’épingle', async () => {
+    await repo.seedPresetSets()
+    await repo.setSetPinned('th-2024-25-rr', true)
+    const c = (await repo.getSetContent('th-2024-25-rr'))!
+    const { pinned: _p, ...setWithoutPin } = c.set
+    void _p
+    await repo.saveSetContent({
+      set: { ...setWithoutPin, notes: 'Mon cartable bleu' },
+      sections: c.sections.map((s) => ({ ...s, key: s.id })),
+      cards: c.cards.map((x) => ({ ...x, sectionKey: x.sectionId })),
+    })
+    const after = (await repo.getSetContent('th-2024-25-rr'))!.set
+    expect(after).toMatchObject({ pinned: true, notes: 'Mon cartable bleu' })
+  })
+
+  it('sauvegarde : l’épingle est exportée, validée et restaurée', async () => {
+    await repo.seedPresetSets()
+    await repo.setSetPinned('th-2024-25', true)
+    const backup = await repo.exportAll()
+    expect(validateBackup(backup).ok).toBe(true)
+    const other = new DexieRepository(new CardsDB(`test-pin-${n++}`))
+    await other.replaceAll(backup)
+    expect((await other.listSets()).find((s) => s.id === 'th-2024-25')?.pinned).toBe(true)
+    const bad = structuredClone(backup)
+    ;(bad.sets[0] as unknown as Record<string, unknown>).pinned = 'oui'
+    expect(validateBackup(bad).ok).toBe(false)
+  })
+})

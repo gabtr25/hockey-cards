@@ -67,8 +67,6 @@ export const fr = {
     subtitle: 'Tous tes sets, en un coup d’œil',
     newSet: 'Nouveau set',
     openPack: 'Ouvrir un paquet',
-    showArchived: 'Afficher les sets archivés',
-    archived: 'Archivé',
     emptyTitle: 'Aucun set pour l’instant',
     emptyText: 'Crée ton premier set : son nom, ses sections, puis colle la liste des cartes.',
     emptyAction: 'Créer un set',
@@ -85,6 +83,17 @@ export const fr = {
         ? 'Tu n’as encore jamais sauvegardé ta collection. Une copie sur une clé USB ou par courriel, c’est rassurant.'
         : `Ta dernière sauvegarde date de ${days} jours. Une copie à jour, c’est rassurant.`,
     backupReminderButton: 'Sauvegarder maintenant',
+    currentSeason: 'Saison en cours',
+    otherSeasons: 'Autres saisons',
+    noSeason: 'Sans saison',
+    seasonCount: (n: number) => `${n} ${plural(n, 'set', 'sets')}`,
+    pin: (name: string) => `Épingler « ${name} » avec la saison en cours`,
+    unpin: (name: string) => `Retirer l’épingle de « ${name} »`,
+    pinned: 'Épinglé',
+    rowDoubles: (n: number) => `${n} ${plural(n, 'double', 'doubles')}`,
+    archivedLink: (n: number) => `Sets archivés (${n})`,
+    archivedTitle: 'Sets archivés',
+    hideArchived: 'Masquer',
   },
 
   checklist: {
@@ -186,6 +195,11 @@ export const fr = {
     finish: 'Terminer',
     summary: (n: number, base: string) => `${plural(n, `${n} carte ajoutée`, `${n} cartes ajoutées`)}${base ? ` · ${base}` : ''}`,
     baseLine: (name: string, owned: number, total: number) => `${name} ${owned} / ${total}`,
+  },
+
+  setSwitcher: {
+    label: 'Changer de set',
+    pinnedOption: (name: string) => `${name} ★ épinglé`,
   },
 
   welcome: {

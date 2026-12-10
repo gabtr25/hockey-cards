@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { repo, type Card, type Holding, type Section } from '../data/repository'
 import { useRepoQuery } from '../hooks/useRepo'
 import { Button, ButtonLink, PageHeader, Stat } from '../components/ui'
@@ -11,6 +11,7 @@ import { formatInt, formatMoney, formatPct, moneyInput, parseMoney } from '../li
 import { t } from '../i18n/fr'
 import { SetStats } from './SetStats'
 import { PrintMenu } from '../components/PrintMenu'
+import { SetSelect } from '../components/SetSelect'
 
 type Filter = 'all' | 'missing' | 'owned' | 'doubles'
 type Sort = 'number' | 'player'
@@ -30,6 +31,8 @@ function passes(filter: Filter, q: number) {
 export function Checklist() {
   const { id = '' } = useParams()
   const content = useRepoQuery((r) => r.getSetContent(id), [id])
+  const allSets = useRepoQuery((r) => r.listSets({ includeArchived: true }), [])
+  const navigate = useNavigate()
   const [params] = useSearchParams()
   const tab: 'list' | 'stats' = params.get('vue') === 'stats' ? 'stats' : 'list'
 
@@ -178,6 +181,20 @@ export function Checklist() {
         title={content.set.name}
         subtitle={[content.set.brand, content.set.year].filter(Boolean).join(' · ')}
         back="/"
+        extra={
+          allSets && allSets.filter((s) => !s.archived).length > 1 ? (
+            <label className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="font-semibold text-ink-2">{t.setSwitcher.label}</span>
+              <SetSelect
+                sets={allSets}
+                value={id}
+                className="input min-h-11 w-auto max-w-full py-1.5"
+                // Garde l'onglet en cours (Liste ou Statistiques).
+                onChange={(next) => navigate(`/sets/${next}${tab === 'stats' ? '?vue=stats' : ''}`)}
+              />
+            </label>
+          ) : undefined
+        }
         actions={
           <>
             <ButtonLink to={`/sets/${id}/modifier`} variant="secondary" size="lg" icon="edit">

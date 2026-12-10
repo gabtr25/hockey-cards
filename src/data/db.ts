@@ -17,6 +17,11 @@ export interface CardSet {
   isPreset: boolean
   createdAt: string
   archived: boolean
+  /**
+   * Épinglé par l'utilisateur : affiché avec la saison en cours dans Collections.
+   * Donnée de l'utilisateur : jamais dans les presets, jamais touchée par les correctifs.
+   */
+  pinned?: boolean
 }
 
 export interface Section {

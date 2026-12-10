@@ -8,6 +8,7 @@ import { NewDoubleChip } from '../components/cards'
 import { useConfirm, useToast } from '../components/feedback'
 import { useCelebration } from '../components/Celebration'
 import { sectionsCompletedBy } from '../lib/milestones'
+import { SetSelect } from '../components/SetSelect'
 import { CardPicker } from '../components/CardPicker'
 import { findByNumber } from '../lib/cardNumber'
 import { classifyPack, sortCards, toHoldingMap } from '../lib/collection'
@@ -147,14 +148,7 @@ export function OpenPack() {
           <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_13rem]">
             <label>
               <span className="field-label">{p.set}</span>
-              <select className="input" value={setId} onChange={(e) => changeSet(e.target.value)}>
-                {base.sets.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                    {s.year && !s.name.includes(s.year) ? ` (${s.year})` : ''}
-                  </option>
-                ))}
-              </select>
+              <SetSelect sets={base.sets} value={setId} onChange={(next) => changeSet(next)} />
             </label>
             <label>
               <span className="field-label">{p.date}</span>

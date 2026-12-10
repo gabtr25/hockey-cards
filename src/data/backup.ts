@@ -42,6 +42,7 @@ const checkSet: Check = (s) => {
   if (typeof s.isPreset !== 'boolean') return 'isPreset'
   if (!isStr(s.createdAt)) return 'createdAt'
   if (typeof s.archived !== 'boolean') return 'archived'
+  if (s.pinned !== undefined && typeof s.pinned !== 'boolean') return 'pinned'
   return null
 }
 const checkSection: Check = (s) => {

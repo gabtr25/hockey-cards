@@ -56,6 +56,8 @@ export type MetaKey =
   | 'presetPatchVersion'
   /** Jalons déjà fêtés (identifiants). Absent = premier lancement : tout marquer comme vu, sans fête. */
   | 'seenMilestones'
+  /** Collections : saisons dépliées dans « Autres saisons » (repliées par défaut). */
+  | 'openSeasons'
 
 /**
  * Point d'accès unique aux données. Les composants ne parlent qu'à cette
@@ -69,6 +71,8 @@ export interface Repository {
   /** Crée ou remplace un set avec ses sections et cartes (une seule transaction). */
   saveSetContent(input: SetContentInput): Promise<CardSet>
   setSetArchived(id: string, archived: boolean): Promise<void>
+  /** Épingle (ou non) un set avec la saison en cours dans Collections. */
+  setSetPinned(id: string, pinned: boolean): Promise<void>
   /** Refuse (SetInUseError) si des paquets ou des échanges utilisent ce set. */
   deleteSet(id: string): Promise<void>
 
@@ -245,6 +249,9 @@ export class DexieRepository implements Repository {
           archived: input.set.archived ?? existing?.archived ?? false,
           isPreset: existing?.isPreset ?? input.set.isPreset ?? false,
         }
+        // L'épingle n'est pas modifiée par l'éditeur de set : on garde celle de la base.
+        if (existing?.pinned) set.pinned = true
+        else delete set.pinned
 
         // Numéros uniques dans le set (nécessaire pour retrouver une carte par son numéro).
         const seen = new Set<string>()
@@ -301,6 +308,19 @@ export class DexieRepository implements Repository {
 
   async setSetArchived(id: string, archived: boolean) {
     await this.db.sets.update(id, { archived })
+    this.emit()
+  }
+
+  async setSetPinned(id: string, pinned: boolean) {
+    const { db } = this
+    await db.transaction('rw', db.sets, async () => {
+      const set = await db.sets.get(id)
+      if (!set) return
+      const next: CardSet = { ...set }
+      if (pinned) next.pinned = true
+      else delete next.pinned
+      await db.sets.put(next)
+    })
     this.emit()
   }
 

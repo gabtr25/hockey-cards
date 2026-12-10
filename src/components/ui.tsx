@@ -77,11 +77,14 @@ export function PageHeader({
   subtitle,
   back,
   actions,
+  extra,
 }: {
   title: string
   subtitle?: string
   back?: string
   actions?: ReactNode
+  /** Sous le titre (ex. sélecteur de set). */
+  extra?: ReactNode
 }) {
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -97,6 +100,7 @@ export function PageHeader({
         )}
         <h1 className="text-[2rem] leading-tight font-bold text-ink md:text-[2.3rem]">{title}</h1>
         {subtitle && <p className="mt-1 text-ink-2">{subtitle}</p>}
+        {extra}
       </div>
       {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
     </header>

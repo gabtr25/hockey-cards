@@ -4,6 +4,7 @@ import { repo, type Card } from '../data/repository'
 import { useRepoQuery } from '../hooks/useRepo'
 import { Button, ButtonLink, Card as Panel, EmptyState, PageHeader } from '../components/ui'
 import { Icon } from '../components/Icon'
+import { SetSelect } from '../components/SetSelect'
 import { CardPicker } from '../components/CardPicker'
 import { useCelebration } from '../components/Celebration'
 import { sortCards, toHoldingMap } from '../lib/collection'
@@ -161,14 +162,7 @@ export function QuickEntry() {
         <Panel>
           <label className="block max-w-xl">
             <span className="field-label">{t.pack.set}</span>
-            <select className="input" value={setId} onChange={(e) => void changeSet(e.target.value)}>
-              {base.sets.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                  {s.year && !s.name.includes(s.year) ? ` (${s.year})` : ''}
-                </option>
-              ))}
-            </select>
+            <SetSelect sets={base.sets} value={setId} onChange={(next) => void changeSet(next)} />
           </label>
 
           <div className="mt-6">

@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest'
+import type { Card, CardSet, Holding, Section } from '../data/db'
+import {
+  classifyPack,
+  isRareSection,
+  oddsRatio,
+  progressOf,
+  sortByRarity,
+  summarizeSet,
+  toHoldingMap,
+  tradeDelta,
+} from './collection'
+
+const set: CardSet = { id: 's', name: 'S', year: '2025-26', brand: 'B', isPreset: false, createdAt: '', archived: false }
+const sections: Section[] = [
+  { id: 'base', setId: 's', name: 'Base', kind: 'base', order: 0 },
+  { id: 'ins', setId: 's', name: 'Insert', kind: 'insert', odds: '1:8', order: 1 },
+]
+const card = (id: string, sectionId = 'base'): Card => ({ id, setId: 's', sectionId, number: id, player: id, order: 0 })
+const cards = [card('1'), card('2'), card('3'), card('4'), card('I1', 'ins'), card('I2', 'ins')]
+const h = (cardId: string, quantity: number, value?: number): Holding => ({ cardId, quantity, value, updatedAt: '' })
+
+describe('progression et doubles', () => {
+  const map = toHoldingMap([h('1', 1), h('2', 3, 2.5), h('3', 0, 10), h('I1', 2)])
+
+  it('possédées = quantité ≥ 1; doubles = quantité − 1', () => {
+    const p = progressOf(cards, map)
+    expect(p.owned).toBe(3)
+    expect(p.total).toBe(6)
+    expect(p.doubles).toBe(3) // 2 extras de « 2 » + 1 de « I1 »
+    expect(p.doubleCards).toBe(2)
+  })
+
+  it('valeur = valeur × quantité, seulement pour les cartes possédées', () => {
+    expect(progressOf(cards, map).value).toBe(7.5)
+  })
+
+  it('résumé par section avec la base en vedette', () => {
+    const s = summarizeSet(set, sections, cards, map)
+    expect(s.base?.owned).toBe(2)
+    expect(s.base?.total).toBe(4)
+    expect(s.sections.map((x) => [x.section.id, x.owned, x.total])).toEqual([
+      ['base', 2, 4],
+      ['ins', 1, 2],
+    ])
+  })
+})
+
+describe('rareté', () => {
+  it('lit la cote imprimée', () => {
+    expect(oddsRatio({ kind: 'insert', odds: '1:8' })).toBe(8)
+    expect(oddsRatio({ kind: 'insert', odds: '1 : 24' })).toBe(24)
+    expect(oddsRatio({ kind: 'base' })).toBe(1)
+    expect(isRareSection({ kind: 'insert', odds: '1:24' })).toBe(true)
+    expect(isRareSection({ kind: 'insert', odds: '1:8' })).toBe(false)
+    expect(isRareSection({ kind: 'autograph' })).toBe(true)
+  })
+  it('les plus rares en premier', () => {
+    const xs = sortByRarity([
+      { id: 'a', kind: 'base' as const, order: 0 },
+      { id: 'b', kind: 'insert' as const, odds: '1:8', order: 1 },
+      { id: 'c', kind: 'insert' as const, odds: '1:24', order: 2 },
+    ])
+    expect(xs.map((x) => x.id)).toEqual(['c', 'b', 'a'])
+  })
+})
+
+describe('paquet : nouvelle ou double', () => {
+  it('selon la collection et les cartes déjà vues dans le même paquet', () => {
+    const q = (id: string) => (id === 'owned' ? 1 : 0)
+    expect(classifyPack(['a', 'owned', 'a', 'b'], q)).toEqual(['new', 'double', 'double', 'new'])
+  })
+})
+
+describe('échange', () => {
+  it('donné −1, reçu +1 (cumulés)', () => {
+    expect(Object.fromEntries(tradeDelta({ gave: ['a', 'a', 'b'], got: ['c', 'b'] }))).toEqual({ a: -2, b: 0, c: 1 })
+  })
+})

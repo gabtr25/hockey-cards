@@ -1,0 +1,149 @@
+import { useSearchParams } from 'react-router'
+import type { Card, Section } from '../data/repository'
+import { useRepoQuery } from '../hooks/useRepo'
+import { Badge, Button, EmptyState, PageHeader } from '../components/ui'
+import { SectionMeta } from '../components/cards'
+import { groupBy, sortByRarity, sortCards, toHoldingMap } from '../lib/collection'
+import { t } from '../i18n/fr'
+
+type Tab = 'doubles' | 'manquantes'
+
+export function Lists() {
+  const [params, setParams] = useSearchParams()
+  const tab: Tab = params.get('onglet') === 'manquantes' ? 'manquantes' : 'doubles'
+  const setFilter = params.get('set') ?? ''
+  const snap = useRepoQuery((r) => r.getSnapshot(), [])
+  const l = t.lists
+
+  const update = (patch: Record<string, string>) => {
+    const next = new URLSearchParams(params)
+    for (const [k, v] of Object.entries(patch)) {
+      if (v) next.set(k, v)
+      else next.delete(k)
+    }
+    setParams(next, { replace: true })
+  }
+
+  if (!snap) return <p className="text-ink-2">{t.common.loading}</p>
+
+  const map = toHoldingMap(snap.holdings)
+  const qty = (id: string) => map.get(id)?.quantity ?? 0
+  const sets = snap.sets.filter((s) => !setFilter || s.id === setFilter)
+  const cardsBySection = groupBy(snap.cards, (c) => c.sectionId)
+
+  /** Pour chaque set : sections (dans l'ordre voulu) avec leurs cartes retenues. */
+  const groups = sets
+    .map((set) => {
+      const secs = snap.sections.filter((s) => s.setId === set.id)
+      const ordered = tab === 'manquantes' ? sortByRarity(secs) : [...secs].sort((a, b) => a.order - b.order)
+      const sections = ordered
+        .map((section) => ({
+          section,
+          cards: sortCards(
+            (cardsBySection.get(section.id) ?? []).filter((c) => (tab === 'doubles' ? qty(c.id) >= 2 : qty(c.id) === 0)),
+          ),
+        }))
+        .filter((g) => g.cards.length > 0)
+      return { set, sections }
+    })
+    .filter((g) => g.sections.length > 0)
+
+  const allCards = groups.flatMap((g) => g.sections.flatMap((s) => s.cards))
+  const extras = allCards.reduce((sum, c) => sum + Math.max(0, qty(c.id) - 1), 0)
+
+  return (
+    <>
+      <PageHeader
+        title={l.title}
+        subtitle={l.subtitle}
+        actions={
+          <Button variant="secondary" size="lg" icon="print" className="no-print" onClick={() => window.print()}>
+            {t.common.print}
+          </Button>
+        }
+      />
+
+      <div className="no-print mb-5 flex flex-wrap items-end justify-between gap-4">
+        <div role="tablist" aria-label={l.title} className="inline-flex gap-1 rounded-2xl border border-line bg-white p-1">
+          {(['doubles', 'manquantes'] as Tab[]).map((k) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={tab === k}
+              onClick={() => update({ onglet: k === 'doubles' ? '' : k })}
+              className={`min-h-12 rounded-xl px-5 text-[1.05rem] font-semibold transition-colors ${
+                tab === k ? 'bg-navy text-white' : 'text-ink-2 hover:bg-page'
+              }`}
+            >
+              {k === 'doubles' ? l.tabDoubles : l.tabMissing}
+            </button>
+          ))}
+        </div>
+        {snap.sets.length > 1 && (
+          <label className="flex items-center gap-2">
+            <span className="font-semibold text-ink-2">{l.filterSet}</span>
+            <select className="input w-auto" value={setFilter} onChange={(e) => update({ set: e.target.value })}>
+              <option value="">{l.allSets}</option>
+              {snap.sets.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
+
+      <h2 className="mb-1 text-[1.4rem] font-bold">{tab === 'doubles' ? l.tabDoubles : l.tabMissing}</h2>
+      <p className="mb-5 font-semibold text-ink-2">
+        {tab === 'doubles' ? l.doublesCount(allCards.length, extras) : l.missingCount(allCards.length)}
+        {tab === 'manquantes' && allCards.length > 0 && <span className="font-normal"> · {l.missingOrder}</span>}
+      </p>
+
+      {groups.length === 0 ? (
+        <EmptyState icon={tab === 'doubles' ? 'list' : 'check'} text={tab === 'doubles' ? l.emptyDoubles : l.emptyMissing} />
+      ) : (
+        <div className="flex flex-col gap-6">
+          {groups.map(({ set, sections }) => (
+            <section key={set.id} className="card overflow-hidden">
+              <h3 className="border-b border-line bg-navy px-5 py-3 text-[1.25rem] font-bold text-white">
+                {set.name}
+                {set.year && !set.name.includes(set.year) && <span className="font-normal text-on-navy"> · {set.year}</span>}
+              </h3>
+              {sections.map(({ section, cards }) => (
+                <SectionBlock key={section.id} section={section} cards={cards} qty={qty} tab={tab} />
+              ))}
+            </section>
+          ))}
+        </div>
+      )}
+    </>
+  )
+}
+
+function SectionBlock({ section, cards, qty, tab }: { section: Section; cards: Card[]; qty: (id: string) => number; tab: Tab }) {
+  return (
+    <div className="border-b border-line last:border-b-0">
+      <div className="flex flex-wrap items-center gap-3 bg-page/70 px-5 py-2.5">
+        <h4 className="font-display text-[1.1rem] font-bold">{section.name}</h4>
+        <SectionMeta section={section} />
+        <span className="ml-auto text-ink-2">{t.common.cards(cards.length)}</span>
+      </div>
+      <ul className="grid gap-x-8 md:grid-cols-2">
+        {cards.map((c) => (
+          <li key={c.id} className="flex min-h-12 items-center gap-4 border-b border-line/60 px-5 py-2">
+            <span className="font-display tabular w-20 shrink-0 text-[1.1rem] font-bold">{c.number}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-semibold">{c.player}</span>
+              {(c.team || c.details) && (
+                <span className="block truncate text-[0.9rem] text-ink-2">{[c.team, c.details].filter(Boolean).join(' · ')}</span>
+              )}
+            </span>
+            {tab === 'doubles' && <Badge tone="double">{t.lists.extras(qty(c.id) - 1)}</Badge>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}

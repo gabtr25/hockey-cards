@@ -1,0 +1,97 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+
+  --color-page: #f3f6f9;
+  --color-ink: #13202e;
+  --color-ink-2: #4b5b6b;
+  --color-line: #d6dee6;
+  --color-navy: #0f2a44;
+  --color-navy-2: #1d4268;
+  --color-navy-soft: #e4ebf2;
+  --color-on-navy: #c4d3e2;
+  --color-red: #c8102e;
+  --color-red-dark: #a00d25;
+  --color-gold: #b8860b;
+  --color-gold-bg: #fbf1d6;
+  --color-gold-ink: #6b4e00;
+  --color-owned: #1f7a4d;
+  --color-owned-bg: #dff1e7;
+  --color-dbl: #2563eb;
+  --color-dbl-bg: #dce9fb;
+  --color-dbl-ink: #1d4e9e;
+  --color-danger: #a8321f;
+  --color-danger-bg: #fbe4df;
+
+  --radius-card: 16px;
+}
+
+html {
+  font-size: 17.5px;
+}
+
+body {
+  margin: 0;
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Chiffres alignés (numéros de cartes, quantités, progression) */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Focus clairement visible pour la navigation au clavier */
+:focus-visible {
+  outline: 3px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+@layer components {
+  .card {
+    @apply rounded-[16px] border border-line bg-white shadow-[0_1px_2px_rgb(15_42_68/0.05),0_6px_16px_-10px_rgb(15_42_68/0.14)];
+  }
+  .field-label {
+    @apply mb-1.5 block text-[0.95rem] font-semibold text-ink;
+  }
+  .input {
+    @apply min-h-11 w-full rounded-xl border border-line bg-white px-3.5 py-2 text-ink placeholder:text-ink-2/70 focus:border-navy focus:outline-none focus-visible:outline-3 focus-visible:outline-gold disabled:cursor-not-allowed disabled:bg-page disabled:text-ink-2;
+  }
+}
+
+@media print {
+  aside,
+  nav,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+  .card {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}

@@ -1,0 +1,141 @@
+/**
+ * Calculs sur la collection (fonctions pures, sans base de données) :
+ * progression, doubles, valeur, rareté des sections, classement d'un paquet.
+ */
+import type { Card, CardSet, Holding, Section } from '../data/db'
+import { compareCardNumbers } from './cardNumber'
+
+export type HoldingMap = Map<string, Holding>
+
+export const toHoldingMap = (holdings: Holding[]): HoldingMap => new Map(holdings.map((h) => [h.cardId, h]))
+
+export const qtyOf = (map: HoldingMap, cardId: string) => map.get(cardId)?.quantity ?? 0
+
+export type CardStatus = 'missing' | 'owned' | 'double'
+
+export function statusOf(quantity: number): CardStatus {
+  return quantity <= 0 ? 'missing' : quantity === 1 ? 'owned' : 'double'
+}
+
+/** Nombre d'exemplaires en trop (doubles) pour une quantité. */
+export const extrasOf = (quantity: number) => Math.max(0, quantity - 1)
+
+export interface Progress {
+  owned: number
+  total: number
+  /** Nombre total d'exemplaires en trop. */
+  doubles: number
+  /** Nombre de cartes différentes en double. */
+  doubleCards: number
+  /** Somme valeur × quantité des cartes ayant une valeur. */
+  value: number
+}
+
+export function progressOf(cards: Card[], map: HoldingMap): Progress {
+  const p: Progress = { owned: 0, total: cards.length, doubles: 0, doubleCards: 0, value: 0 }
+  for (const c of cards) {
+    const h = map.get(c.id)
+    const q = h?.quantity ?? 0
+    if (q >= 1) p.owned++
+    if (q >= 2) {
+      p.doubles += q - 1
+      p.doubleCards++
+    }
+    if (h?.value !== undefined && q > 0) p.value += h.value * q
+  }
+  return p
+}
+
+export const pctOf = (p: { owned: number; total: number }) => (p.total ? (p.owned / p.total) * 100 : 0)
+
+export interface SectionProgress extends Progress {
+  section: Section
+}
+
+export interface SetSummary {
+  set: CardSet
+  overall: Progress
+  sections: SectionProgress[]
+  /** Section de base (la première de type « base »), pour « Base 87 / 120 ». */
+  base?: SectionProgress
+}
+
+export function summarizeSet(set: CardSet, sections: Section[], cards: Card[], map: HoldingMap): SetSummary {
+  const own = sections.filter((s) => s.setId === set.id).sort((a, b) => a.order - b.order)
+  const setCards = cards.filter((c) => c.setId === set.id)
+  const bySection = groupBy(setCards, (c) => c.sectionId)
+  const secs = own.map((section) => ({ section, ...progressOf(bySection.get(section.id) ?? [], map) }))
+  return {
+    set,
+    overall: progressOf(setCards, map),
+    sections: secs,
+    base: secs.find((s) => s.section.kind === 'base'),
+  }
+}
+
+/**
+ * Rareté d'une section : le « 8 » de « 1:8 ». Base sans cote = 1.
+ * Autographes et pièces de matériel sans cote sont considérés très rares.
+ */
+export function oddsRatio(section: Pick<Section, 'odds' | 'kind'>): number {
+  const m = section.odds?.replace(/\s/g, '').match(/^1[:/](\d+(?:[.,]\d+)?)$/)
+  if (m) return Number(m[1].replace(',', '.'))
+  if (section.kind === 'autograph' || section.kind === 'memorabilia') return 1000
+  if (section.kind === 'base') return 1
+  return 2
+}
+
+/** Section « rare » (badge doré) : 1:24 ou plus rare, ou autographes / matériel. */
+export function isRareSection(section: Pick<Section, 'odds' | 'kind'>): boolean {
+  return section.kind === 'autograph' || section.kind === 'memorabilia' || oddsRatio(section) >= 24
+}
+
+/** Sections triées de la plus rare à la plus commune (à rareté égale : ordre du set). */
+export function sortByRarity<T extends Pick<Section, 'odds' | 'kind' | 'order'>>(sections: T[]): T[] {
+  return [...sections].sort((a, b) => oddsRatio(b) - oddsRatio(a) || a.order - b.order)
+}
+
+export function sortCards<T extends Pick<Card, 'number' | 'order'>>(cards: T[]): T[] {
+  return [...cards].sort((a, b) => compareCardNumbers(a.number, b.number) || a.order - b.order)
+}
+
+export type PackEntryKind = 'new' | 'double'
+
+/**
+ * Classe chaque carte d'un paquet, dans l'ordre : « nouvelle » si on n'en avait aucune
+ * (y compris plus tôt dans le même paquet), sinon « double ».
+ */
+export function classifyPack(cardIds: string[], quantityOf: (cardId: string) => number): PackEntryKind[] {
+  const seen = new Map<string, number>()
+  return cardIds.map((id) => {
+    const before = quantityOf(id) + (seen.get(id) ?? 0)
+    seen.set(id, (seen.get(id) ?? 0) + 1)
+    return before === 0 ? 'new' : 'double'
+  })
+}
+
+/** Variation des quantités causée par un échange (donné −1, reçu +1). */
+export function tradeDelta(trade: { gave: string[]; got: string[] }): Map<string, number> {
+  const d = new Map<string, number>()
+  for (const id of trade.gave) d.set(id, (d.get(id) ?? 0) - 1)
+  for (const id of trade.got) d.set(id, (d.get(id) ?? 0) + 1)
+  return d
+}
+
+/** Compte les occurrences : ['a','a','b'] → {a:2, b:1}. */
+export function countIds(ids: string[]): Map<string, number> {
+  const m = new Map<string, number>()
+  for (const id of ids) m.set(id, (m.get(id) ?? 0) + 1)
+  return m
+}
+
+export function groupBy<T, K>(xs: T[], key: (x: T) => K): Map<K, T[]> {
+  const m = new Map<K, T[]>()
+  for (const x of xs) {
+    const k = key(x)
+    const arr = m.get(k)
+    if (arr) arr.push(x)
+    else m.set(k, [x])
+  }
+  return m
+}

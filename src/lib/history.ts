@@ -1,7 +1,9 @@
 /**
  * Historique des paquets et des échanges, rejoué dans l'ordre chronologique
- * (fonctions pures). Les modifications manuelles de quantité ne font pas partie de l'historique :
- * une carte est « nouvelle » quand l'historique n'en contenait encore aucun exemplaire.
+ * (fonctions pures). Les modifications manuelles de quantité et « Ajouter mes cartes » ne font pas
+ * partie de l'historique. Une carte de paquet est « nouvelle » selon le statut enregistré avec le paquet
+ * (qui, lui, tient compte des cartes entrées à la main); pour les vieux paquets sans ce statut,
+ * quand l'historique n'en contenait encore aucun exemplaire.
  */
 import type { Pack, Trade } from '../data/db'
 
@@ -39,14 +41,15 @@ export function replay(
 ): { received: Received[]; qty: Map<string, number> } {
   const qty = new Map<string, number>()
   const received: Received[] = []
-  const add = (cardId: string, date: string, source: Received['source'], eventId: string) => {
+  const add = (cardId: string, date: string, source: Received['source'], eventId: string, stored?: 'new' | 'double') => {
     const q = qty.get(cardId) ?? 0
-    received.push({ cardId, date, source, eventId, isNew: q === 0 })
+    // Le statut enregistré avec le paquet tient compte des cartes entrées à la main (« Ajouter mes cartes »).
+    received.push({ cardId, date, source, eventId, isNew: stored ? stored === 'new' : q === 0 })
     qty.set(cardId, q + 1)
   }
   for (const ev of orderedEvents(packs, trades)) {
     if (ev.type === 'pack') {
-      for (const id of ev.pack.cardIds) add(id, ev.date, 'pack', ev.pack.id)
+      ev.pack.cardIds.forEach((id, i) => add(id, ev.date, 'pack', ev.pack.id, ev.pack.kinds?.[i]))
     } else {
       for (const id of ev.trade.gave) qty.set(id, Math.max(0, (qty.get(id) ?? 0) - 1))
       for (const id of ev.trade.got) add(id, ev.date, 'trade', ev.trade.id)

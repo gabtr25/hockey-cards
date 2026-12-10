@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import type { Card, Holding, Section, SetContent } from '../data/repository'
 import { useRepoQuery } from '../hooks/useRepo'
@@ -10,11 +10,9 @@ import { formatDate, formatMoney, formatPct, todayIso } from '../lib/format'
 import { t } from '../i18n/fr'
 
 type Paper = 'letter' | 'a4'
-const POCKETS = 9
-const GRIDS_PER_SHEET = 2
 
 /**
- * Aperçu et impression d'un set : liste de contrôle, manquantes, doubles, pages de cartable.
+ * Aperçu et impression d'un set : liste de contrôle, manquantes, doubles.
  * Page hors de la mise en page de l'application : rien d'autre que le document n'est imprimé.
  */
 export function PrintPreview() {
@@ -149,8 +147,6 @@ function PrintDocument({ content, sections, doc, paper }: { content: SetContent;
   const map = toHoldingMap(content.holdings)
   const cardsOf = (s: Section) => sortCards(content.cards.filter((c) => c.sectionId === s.id))
   const header = <DocHeader content={content} sections={sections} doc={doc} map={map} />
-
-  if (doc === 'binder') return <BinderPages header={header} content={content} sections={sections} map={map} cardsOf={cardsOf} paper={paper} />
 
   return (
     <article className={`print-sheet print-doc paper-${paper}`}>
@@ -334,73 +330,6 @@ function DoublesDoc({ sections, cardsOf, map }: { sections: Section[]; cardsOf: 
           </section>
         )
       })}
-    </>
-  )
-}
-
-const chunk = <T,>(xs: T[], n: number): T[][] => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n))
-
-/** Pages de cartable : grilles de 9 pochettes, 2 par feuille; chaque section commence une nouvelle feuille. */
-function BinderPages({
-  header,
-  content,
-  sections,
-  map,
-  cardsOf,
-  paper,
-}: {
-  header: ReactNode
-  content: SetContent
-  sections: Section[]
-  map: HoldingMap
-  cardsOf: CardsOf
-  paper: Paper
-}) {
-  const p = t.print
-  const sheets = sections.flatMap((s) => {
-    const grids = chunk(cardsOf(s), POCKETS)
-    return chunk(grids, GRIDS_PER_SHEET).map((pair, i) => ({ s, pair, first: i * GRIDS_PER_SHEET, pages: grids.length }))
-  })
-  return (
-    <>
-      {sheets.map(({ s, pair, first, pages }, i) => (
-        <article key={`${s.id}-${first}`} className={`print-sheet print-page print-doc paper-${paper}`}>
-          {i === 0 ? (
-            <>
-              {header}
-              <p className="pd-legend">{p.binderLegend}</p>
-            </>
-          ) : (
-            <p className="pd-running">{content.set.name}</p>
-          )}
-          {pair.map((grid, j) => (
-            <section key={j} className="pd-binder">
-              <h2 className="pd-binder-title">
-                <span>{p.binderPage(s.name, first + j + 1, pages)}</span>
-                <span>{p.binderRange(grid[0].number, grid[grid.length - 1].number)}</span>
-              </h2>
-              <ol className="pd-grid">
-                {Array.from({ length: POCKETS }, (_, k) => {
-                  const c = grid[k]
-                  if (!c) return <li key={k} className="pd-slot pd-slot-empty" aria-hidden="true" />
-                  const owned = (map.get(c.id)?.quantity ?? 0) > 0
-                  return (
-                    <li key={c.id} className={`pd-slot ${owned ? 'pd-slot-owned' : 'pd-slot-missing'}`}>
-                      <span className="pd-slot-num">{c.number}</span>
-                      <span className="pd-slot-player">{c.player}</span>
-                      {owned && (
-                        <span className="pd-slot-check" aria-label={p.ownedMark}>
-                          ✓
-                        </span>
-                      )}
-                    </li>
-                  )
-                })}
-              </ol>
-            </section>
-          ))}
-        </article>
-      ))}
     </>
   )
 }

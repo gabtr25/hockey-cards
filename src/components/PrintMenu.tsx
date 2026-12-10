@@ -4,7 +4,7 @@ import { Button } from './ui'
 import { Icon } from './Icon'
 import { t } from '../i18n/fr'
 
-export const PRINT_LAYOUTS = ['checklist', 'missing', 'doubles', 'binder'] as const
+export const PRINT_LAYOUTS = ['checklist', 'missing', 'doubles'] as const
 export type PrintLayout = (typeof PRINT_LAYOUTS)[number]
 
 /** Menu « Imprimer » d'un set : choisit le document, ouvre l'aperçu. */

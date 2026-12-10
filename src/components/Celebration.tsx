@@ -11,7 +11,7 @@ interface CelebrationCtx {
    * À appeler après un paquet ou un échange : fête les sections complétées par ce paquet
    * et les nouveaux jalons (une seule fois chacun).
    */
-  celebrate: (opts?: { completed?: Section[] }) => Promise<void>
+  celebrate: (opts?: { completed?: Section[]; summary?: string }) => Promise<void>
   /** Marque en silence tous les jalons atteints comme vus (premier lancement, import, démo). */
   syncSilently: () => Promise<void>
 }
@@ -44,6 +44,8 @@ async function throwConfetti(canvas: HTMLCanvasElement | null) {
 interface Fresh {
   sections: Section[]
   milestones: Milestone[]
+  /** Résumé d'une séance « Ajouter mes cartes ». */
+  summary?: string
 }
 
 export function CelebrationProvider({ children }: { children: ReactNode }) {
@@ -62,7 +64,7 @@ export function CelebrationProvider({ children }: { children: ReactNode }) {
     })()
   }, [syncSilently])
 
-  const celebrate = useCallback(async (opts?: { completed?: Section[] }) => {
+  const celebrate = useCallback(async (opts?: { completed?: Section[]; summary?: string }) => {
     const seen = (await repo.getMeta<string[]>('seenMilestones')) ?? []
     const all = await currentMilestones()
     const milestones = newMilestones(all, seen)
@@ -70,14 +72,15 @@ export function CelebrationProvider({ children }: { children: ReactNode }) {
     const baseDone = new Set(milestones.flatMap((m) => (m.kind === 'baseComplete' ? [m.section.id] : [])))
     const sections = (opts?.completed ?? []).filter((s) => !baseDone.has(s.id))
     if (milestones.length) await repo.setMeta('seenMilestones', [...new Set([...seen, ...milestones.map((m) => m.id)])])
-    if (sections.length || milestones.length) setFresh({ sections, milestones })
+    if (sections.length || milestones.length || opts?.summary) setFresh({ sections, milestones, summary: opts?.summary })
   }, [])
 
   useEffect(() => {
     const d = dialogRef.current
     if (fresh && d && !d.open) {
       d.showModal()
-      void throwConfetti(canvasRef.current)
+      // Un simple résumé, sans section complétée ni jalon : pas de confettis.
+      if (fresh.sections.length || fresh.milestones.length) void throwConfetti(canvasRef.current)
     }
   }, [fresh])
 
@@ -103,11 +106,12 @@ export function CelebrationProvider({ children }: { children: ReactNode }) {
         {fresh && (
           <div className="relative p-6 text-center md:p-8">
             <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-gold-bg text-gold-ink">
-              <Icon name="trophy" size={34} />
+              <Icon name={fresh.sections.length || fresh.milestones.length ? 'trophy' : 'check'} size={34} />
             </div>
             <h2 id="celebrate-title" className="text-[1.9rem] font-bold text-navy">
               {c.title}
             </h2>
+            {fresh.summary && <p className="font-display tabular mt-2 text-[1.3rem] font-semibold">{fresh.summary}</p>}
             <ul className="mt-4 flex flex-col gap-3">
               {fresh.sections.map((s) => (
                 <li key={s.id} className="font-display text-xl font-bold">

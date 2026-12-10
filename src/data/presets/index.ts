@@ -14,6 +14,9 @@ export const PRESET_SETS: readonly PresetSet[] = [TIM_HORTONS_2025_26, TIM_HORTO
 
 export const PRESET_SET_IDS: readonly string[] = PRESET_SETS.map((p) => p.set.id)
 
+/** Set proposé au premier lancement (preset marqué `featured`). */
+export const FEATURED_PRESET_ID: string | undefined = PRESET_SETS.find((p) => p.featured)?.set.id
+
 /**
  * Version des corrections de données des sets préchargés. À AUGMENTER de 1 chaque fois qu'un nom,
  * une équipe, des détails, des orthographes ou une cote changent dans un fichier de preset :

@@ -176,6 +176,8 @@ export const TIM_HORTONS_2025_26 = buildPreset({
   year: '2025-26',
   brand: 'Tim Hortons / Upper Deck',
   notes: 'Sorti le 6 octobre 2025. 3 cartes par paquet.',
+  // Set principal : proposé par défaut au premier lancement (« Ajouter mes cartes »).
+  featured: true,
   sections: [
     { slug: 'base', name: 'Base', kind: 'base', cards: base },
     {

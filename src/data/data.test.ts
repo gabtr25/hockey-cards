@@ -420,3 +420,113 @@ describe('corrections des sets préchargés (presetPatchVersion)', () => {
     expect(matchesQuery(c, 'duchene')).toBe(true)
   })
 })
+
+describe('« Ajouter mes cartes » (ajout rapide)', () => {
+  const A = 'th-2025-26:AI-5'
+  const B = 'th-2025-26:1'
+
+  it('+1 tout de suite, sans paquet; annuler retire 1 (jamais sous 0)', async () => {
+    await repo.seedPresetSets()
+    expect(await repo.quickAdd(A)).toBe(1)
+    expect(await repo.quickAdd(A)).toBe(2)
+    expect(await qtyOf(A)).toBe(2)
+    expect(await repo.listPacks()).toEqual([])
+    expect(await repo.undoQuickAdd(A)).toBe(1)
+    expect(await repo.undoQuickAdd(A)).toBe(0)
+    expect(await repo.undoQuickAdd(A)).toBe(0)
+  })
+
+  it('carte inconnue refusée, rien de modifié', async () => {
+    await repo.seedPresetSets()
+    await expect(repo.quickAdd('th-2025-26:ZZ-99')).rejects.toThrow('UNKNOWN_CARD')
+    expect((await repo.getSnapshot()).holdings.some((h) => h.cardId === 'th-2025-26:ZZ-99')).toBe(false)
+  })
+
+  it('séance : liste continue, annuler la dernière ou une ligne, résumé', async () => {
+    const { addEntry, emptySession, entryKind, removeEntry, summarizeSession } = await import('../lib/quickEntry')
+    await repo.seedPresetSets()
+    const content = (await repo.getSetContent('th-2025-26'))!
+    const start = new Map(content.holdings.map((h) => [h.cardId, h.quantity]))
+    let s = emptySession()
+    for (const id of [A, B, A]) s = addEntry(s, id, await repo.quickAdd(id))
+    expect(s.entries.map((e) => [e.cardId, e.quantity, entryKind(e.quantity)])).toEqual([
+      [A, 1, 'new'],
+      [B, 1, 'new'],
+      [A, 2, 'double'],
+    ])
+    // Annuler la ligne B (au milieu), puis la dernière.
+    let r = removeEntry(s, s.entries[1].key)
+    await repo.undoQuickAdd(r.removed!.cardId)
+    r = removeEntry(r.session)
+    await repo.undoQuickAdd(r.removed!.cardId)
+    s = r.session
+    expect(s.entries.map((e) => e.cardId)).toEqual([A])
+    expect(await qtyOf(A)).toBe(1)
+    expect(await qtyOf(B)).toBe(0)
+    expect(removeEntry(emptySession()).removed).toBeUndefined()
+
+    const sum = summarizeSession(s, content.sections, content.cards, (id) => start.get(id) ?? 0)
+    expect(sum.added).toBe(1)
+    expect(sum.completed).toEqual([])
+  })
+
+  it('résumé : section complétée pendant la séance', async () => {
+    const { addEntry, emptySession, summarizeSession } = await import('../lib/quickEntry')
+    await repo.seedPresetSets()
+    const content = (await repo.getSetContent('th-2025-26'))!
+    const pillars = content.cards.filter((c) => c.number.startsWith('CP-'))
+    let s = emptySession()
+    for (const c of pillars) s = addEntry(s, c.id, await repo.quickAdd(c.id))
+    const sum = summarizeSession(s, content.sections, content.cards, () => 0)
+    expect(sum.completed.map((x) => x.name)).toEqual(['Powerhouse Pillars'])
+  })
+
+  it('statistiques de paquets : les cartes ajoutées à la main ne comptent pas', async () => {
+    const { packStats, insertLuck } = await import('../lib/stats')
+    const { latestFinds } = await import('../lib/history')
+    await repo.seedPresetSets()
+    // Beaucoup de cartes entrées à la main, dont 10 Above the Ice.
+    const content = (await repo.getSetContent('th-2025-26'))!
+    const manual = [A, ...content.cards.filter((x) => x.number.startsWith('AI-') && x.id !== A).slice(0, 9).map((c) => c.id), B]
+    for (const id of manual) await repo.quickAdd(id)
+    expect(packStats('th-2025-26', await repo.listPacks(), await repo.listTrades()).cardsOpened).toBe(0)
+
+    // Puis 8 paquets : AI-5 (déjà en main) et la carte 2 (nouvelle).
+    for (let i = 0; i < 8; i++)
+      await repo.savePack({ setId: 'th-2025-26', date: '2026-12-01', cardIds: i === 0 ? [A, 'th-2025-26:2'] : ['th-2025-26:3'] })
+    const packs = await repo.listPacks()
+    const st = packStats('th-2025-26', packs, await repo.listTrades())
+    expect(st).toMatchObject({ packs: 8, cardsOpened: 9 })
+    // AI-5 était déjà en main (ajout rapide) : double, pas nouvelle.
+    expect(st.newCards).toBe(2) // carte 2 et carte 3 (première fois)
+    expect(st.doubleCards).toBe(7)
+    // Chance : seule l'AI-5 tirée d'un paquet compte (1 tirée pour 8 paquets à 1:8).
+    const ai = insertLuck(content.sections, content.cards, packs).find((l) => l.section.name === 'Above the Ice')!
+    expect(ai.pulled).toBe(1)
+    // Dernières trouvailles : l'AI-5 n'est pas une trouvaille.
+    expect((await import('../lib/history')).replay(packs, []).received.find((x) => x.cardId === A)?.isNew).toBe(false)
+    expect(latestFinds(packs, []).map((f) => f.cardId)).not.toContain(A)
+  })
+})
+
+describe('Set vedette (carte de bienvenue)', () => {
+  it('un seul preset vedette : Tim Hortons 2025-26', async () => {
+    const { FEATURED_PRESET_ID } = await import('./presets')
+    expect(PRESET_SETS.filter((p) => p.featured).map((p) => p.set.id)).toEqual(['th-2025-26'])
+    expect(FEATURED_PRESET_ID).toBe('th-2025-26')
+  })
+
+  it('choisi même si le set olympique a été ajouté après; sinon le plus récent', async () => {
+    const { welcomeSetFor } = await import('../lib/quickEntry')
+    const { FEATURED_PRESET_ID } = await import('./presets')
+    await repo.seedPresetSets()
+    const sets = await repo.listSets()
+    const oly = sets.find((s) => s.id === 'th-2025-26-oly')!
+    const later = sets.map((s) => (s.id === oly.id ? { ...s, createdAt: '2099-01-01T00:00:00.000Z' } : s))
+    expect(welcomeSetFor(later, FEATURED_PRESET_ID)?.id).toBe('th-2025-26')
+    // Set vedette archivé (ou supprimé) : le set actif le plus récent.
+    const archived = later.map((s) => (s.id === 'th-2025-26' ? { ...s, archived: true } : s))
+    expect(welcomeSetFor(archived, FEATURED_PRESET_ID)?.id).toBe('th-2025-26-oly')
+    expect(welcomeSetFor([], FEATURED_PRESET_ID)).toBeUndefined()
+  })
+})

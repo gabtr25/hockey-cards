@@ -78,6 +78,8 @@ const checkPack: Check = (p) => {
   if (!isId(p.setId)) return 'setId'
   if (!isDate(p.date)) return 'date'
   if (!isIdArray(p.cardIds)) return 'cardIds'
+  if (p.kinds !== undefined && !(Array.isArray(p.kinds) && p.kinds.length === p.cardIds.length && p.kinds.every((k) => k === 'new' || k === 'double')))
+    return 'kinds'
   if (!isOptStr(p.notes)) return 'notes'
   if (!isStr(p.createdAt)) return 'createdAt'
   return null

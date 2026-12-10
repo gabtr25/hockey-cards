@@ -184,6 +184,9 @@ export function Checklist() {
               {c.editSet}
             </ButtonLink>
             <PrintMenu setId={id} />
+            <ButtonLink to={`/ajouter?set=${id}`} variant="secondary" size="lg" icon="plus">
+              {t.quick.action}
+            </ButtonLink>
             <ButtonLink to={`/paquet?set=${id}`} variant="cta" size="lg" icon="pack">
               {c.openPack}
             </ButtonLink>

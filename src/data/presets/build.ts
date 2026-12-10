@@ -2,6 +2,8 @@ import type { Card, CardSet, Section, SectionKind } from '../db'
 
 /** Set fourni avec l'application, prêt à insérer. */
 export interface PresetSet {
+  /** Set proposé par défaut au premier lancement (carte de bienvenue). Un seul preset l'a. */
+  featured?: boolean
   set: CardSet
   sections: Section[]
   cards: Card[]
@@ -25,6 +27,8 @@ export interface PresetDef {
   year: string
   brand: string
   notes?: string
+  /** Set proposé par défaut au premier lancement (carte de bienvenue). Un seul preset l'a. */
+  featured?: boolean
   sections: SectionDef[]
 }
 
@@ -61,7 +65,7 @@ export function buildPreset(def: PresetDef): PresetSet {
       cards.push(card)
     })
   })
-  return { set, sections, cards }
+  return def.featured ? { featured: true, set, sections, cards } : { set, sections, cards }
 }
 
 /** Ajoute la même équipe à une liste [numéro, joueur, détails?, autres orthographes?]. */

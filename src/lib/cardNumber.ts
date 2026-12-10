@@ -78,3 +78,9 @@ export function matchesQuery(
     (card.aliases?.some((a) => fold(a).includes(q)) ?? false)
   )
 }
+
+/** Carte dont le numéro correspond exactement, après normalisation (« ai5 » = « AI-5 »). */
+export function findByNumber<T extends { number: string }>(cards: T[], raw: string): T | undefined {
+  const key = normalizeNumber(raw)
+  return key ? cards.find((c) => normalizeNumber(c.number) === key) : undefined
+}

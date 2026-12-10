@@ -61,6 +61,11 @@ export interface Pack {
   date: string
   /** Cartes dans l'ordre d'ouverture (une carte peut apparaître deux fois). */
   cardIds: string[]
+  /**
+   * Nouvelle ou double, pour chaque carte, selon la collection au moment d'enregistrer
+   * (cartes entrées à la main comprises). Absent dans les paquets d'avant la version 1.0.
+   */
+  kinds?: ('new' | 'double')[]
   notes?: string
   createdAt: string
 }

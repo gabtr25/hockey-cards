@@ -86,6 +86,13 @@ export interface Repository {
 
   // Possession
   setQuantity(cardId: string, quantity: number): Promise<void>
+  /**
+   * « Ajouter mes cartes » : +1 sur une carte déjà en main (transaction), sans paquet.
+   * Ces cartes ne comptent donc pas dans les statistiques de paquets. Renvoie la nouvelle quantité.
+   */
+  quickAdd(cardId: string): Promise<number>
+  /** Annule un ajout rapide : −1 (jamais sous 0). Renvoie la nouvelle quantité. */
+  undoQuickAdd(cardId: string): Promise<number>
   /** Ajoute delta (jamais sous 0). Renvoie la nouvelle quantité. */
   adjustQuantity(cardId: string, delta: number): Promise<number>
   setValue(cardId: string, value: number | undefined): Promise<void>
@@ -411,6 +418,20 @@ export class DexieRepository implements Repository {
     return h.quantity
   }
 
+  async quickAdd(cardId: string) {
+    const { db } = this
+    const q = await db.transaction('rw', [db.cards, db.holdings], async () => {
+      if (!(await db.cards.get(cardId))) throw new Error('UNKNOWN_CARD')
+      return (await this.patchHolding(cardId, (h) => ({ ...h, quantity: h.quantity + 1 }))).quantity
+    })
+    this.emit()
+    return q
+  }
+
+  undoQuickAdd(cardId: string) {
+    return this.adjustQuantity(cardId, -1)
+  }
+
   async setValue(cardId: string, value: number | undefined) {
     await this.patchHolding(cardId, (h) => {
       const next = { ...h }
@@ -454,7 +475,7 @@ export class DexieRepository implements Repository {
       const before = new Map<string, number>()
       for (const id of new Set(input.cardIds)) before.set(id, (await db.holdings.get(id))?.quantity ?? 0)
       const kinds = classifyPack(input.cardIds, (id) => before.get(id) ?? 0)
-      const pack: Pack = { ...input, id: newId(), createdAt: nowIso() }
+      const pack: Pack = { ...input, kinds, id: newId(), createdAt: nowIso() }
       if (!pack.notes?.trim()) delete pack.notes
       await db.packs.add(pack)
       await this.applyDeltas(countIds(input.cardIds))

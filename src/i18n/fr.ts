@@ -168,6 +168,34 @@ export const fr = {
     suggestions: 'Suggestions',
   },
 
+  quick: {
+    action: 'Ajouter mes cartes',
+    title: 'Ajouter mes cartes',
+    subtitle: 'Les cartes que tu as déjà (ton cartable, ta boîte) : tape les numéros, une à la fois.',
+    numberHint: 'Appuie sur Entrée : la carte est ajoutée tout de suite (+1). Tu peux aussi taper le nom du joueur.',
+    added: (q: number) => `Ajoutée (${q})`,
+    double: (q: number) => `Double (${q})`,
+    counter: (n: number) => `${n} ${plural(n, 'carte ajoutée', 'cartes ajoutées')}`,
+    undoLast: 'Annuler la dernière',
+    undoShortcut: 'Raccourci : Ctrl+Z (⌘Z sur Mac)',
+    undoRow: (num: string) => `Annuler l’ajout de la carte ${num}`,
+    undone: (num: string, player: string) => `Ajout annulé : ${num} ${player}`,
+    sessionTitle: 'Ajoutées pendant cette séance',
+    sessionEmpty: 'Les cartes ajoutées apparaîtront ici, la plus récente en haut.',
+    noStats: 'Ces cartes ne comptent pas dans tes statistiques de paquets (nouvelles, doubles, chance).',
+    finish: 'Terminer',
+    summary: (n: number, base: string) => `${plural(n, `${n} carte ajoutée`, `${n} cartes ajoutées`)}${base ? ` · ${base}` : ''}`,
+    baseLine: (name: string, owned: number, total: number) => `${name} ${owned} / ${total}`,
+  },
+
+  welcome: {
+    title: 'Bienvenue dans Ma collection !',
+    text: 'Commence par ajouter les cartes que tu as déjà',
+    hint: (set: string) => `Prends ton cartable et tape les numéros de tes cartes ${set}. Ça va vite : une carte, Entrée, la suivante.`,
+    addCards: 'Ajouter mes cartes',
+    openPack: 'Ouvrir un paquet',
+  },
+
   lists: {
     title: 'Doubles et manquantes',
     subtitle: 'Pour préparer tes échanges',
@@ -271,13 +299,11 @@ export const fr = {
       checklist: 'Liste de contrôle',
       missing: 'Cartes manquantes',
       doubles: 'Doubles (feuille d’échange)',
-      binder: 'Pages de cartable',
     } as Record<string, string>,
     layoutHints: {
       checklist: 'Toutes les cartes, à cocher, avec quantités, valeurs et notes.',
       missing: 'Ce qu’il te manque, les sections les plus rares d’abord.',
       doubles: 'Tes cartes en trop, pour préparer un échange.',
-      binder: 'Grilles de 9 pochettes, dans l’ordre des numéros.',
     } as Record<string, string>,
     previewTitle: 'Aperçu avant impression',
     previewHint: 'Choisis les sections et le format de papier, puis imprime.',
@@ -307,9 +333,6 @@ export const fr = {
     missingCount: (n: number) => `${n} ${plural(n, 'manquante', 'manquantes')}`,
     doublesCount: (cards: number, extras: number) =>
       `${cards} ${plural(cards, 'carte', 'cartes')} · ${extras} ${plural(extras, 'exemplaire', 'exemplaires')} en trop`,
-    binderPage: (section: string, page: number, pages: number) => `${section} · page ${page} de ${pages}`,
-    binderRange: (from: string, to: string) => (from === to ? from : `${from} à ${to}`),
-    binderLegend: 'Case grise avec ✓ : tu l’as. Case vide : il te la faut.',
     ownedMark: 'Possédée',
   },
 

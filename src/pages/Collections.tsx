@@ -11,6 +11,8 @@ import { latestFinds } from '../lib/history'
 import { computeMilestones } from '../lib/milestones'
 import { milestoneLabel } from '../components/milestoneLabel'
 import type { Card, CardSet, Section } from '../data/repository'
+import { FEATURED_PRESET_ID } from '../data/presets'
+import { welcomeSetFor } from '../lib/quickEntry'
 import { t } from '../i18n/fr'
 
 const BACKUP_REMINDER_DAYS = 30
@@ -37,6 +39,10 @@ export function Collections() {
   const ownsSomething = snap.holdings.some((h) => h.quantity > 0)
 
   const daysSinceBackup = lastBackupAt ? daysBetween(lastBackupAt) : null
+  // Premier lancement (sets chargés, aucune carte) : on invite à entrer les cartes déjà en main,
+  // dans le set vedette (Tim Hortons 2025-26). Le choix du set reste possible sur « Ajouter mes cartes ».
+  const welcomeSet = ownsSomething ? undefined : welcomeSetFor(snap.sets, FEATURED_PRESET_ID)
+
   const showBackupReminder = ownsSomething && (daysSinceBackup === null || daysSinceBackup > BACKUP_REMINDER_DAYS)
 
   return (
@@ -49,6 +55,9 @@ export function Collections() {
             <>
               <ButtonLink to="/sets/nouveau" variant="secondary" size="lg" icon="plus">
                 {t.collections.newSet}
+              </ButtonLink>
+              <ButtonLink to="/ajouter" variant="secondary" size="lg" icon="collection">
+                {t.quick.action}
               </ButtonLink>
               <ButtonLink to="/paquet" variant="cta" size="lg" icon="pack">
                 {t.collections.openPack}
@@ -69,6 +78,27 @@ export function Collections() {
             {t.collections.backupReminderButton}
           </ButtonLink>
         </div>
+      )}
+
+      {welcomeSet && (
+        <section className="card mb-6 flex flex-col gap-5 border-navy/25 bg-navy-soft p-6 md:flex-row md:items-center md:p-8">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white text-navy">
+            <Icon name="collection" size={34} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold text-ink-2">{t.welcome.title}</p>
+            <h2 className="text-[1.7rem] leading-tight font-bold">{t.welcome.text}</h2>
+            <p className="mt-1 text-ink-2">{t.welcome.hint(welcomeSet.name)}</p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <ButtonLink to={`/ajouter?set=${welcomeSet.id}`} variant="cta" size="lg" icon="plus">
+              {t.welcome.addCards}
+            </ButtonLink>
+            <ButtonLink to={`/paquet?set=${welcomeSet.id}`} variant="secondary" size="lg" icon="pack">
+              {t.welcome.openPack}
+            </ButtonLink>
+          </div>
+        </section>
       )}
 
       {snap.sets.length === 0 ? (

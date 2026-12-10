@@ -8,7 +8,7 @@ const HOUR = 60 * 60 * 1000
 
 /** Écrans de saisie : on n'y propose jamais de recharger (paquet, échange ou set en cours). */
 const isEntryScreen = (path: string) =>
-  path === '/paquet' || path === '/echanges/nouveau' || path === '/sets/nouveau' || /^\/sets\/[^/]+\/modifier$/.test(path)
+  path === '/paquet' || path === '/ajouter' || path === '/echanges/nouveau' || path === '/sets/nouveau' || /^\/sets\/[^/]+\/modifier$/.test(path)
 
 /**
  * Inscrit le service worker et affiche un bandeau discret quand une nouvelle version est prête.

@@ -97,6 +97,17 @@ export function parseOdds(odds: string | undefined): number | undefined {
   return x > 0 ? x : undefined
 }
 
+/**
+ * Cote sans séparateur de milliers : « 1:12,000 », « 1:12 000 » et « 1 : 12000 » → « 1:12000 ».
+ * Sert à l'affichage et à l'enregistrement; le reste du texte (« (À vérifier) ») est gardé.
+ */
+export function formatOdds(odds: string): string {
+  return odds
+    .trim()
+    .replace(/\b1\s*([:/])\s*(?=\d)/g, '1$1')
+    .replace(/\b(1[:/])(\d{1,3}(?:[,\s]\d{3})+)(?!\d)/g, (_, head: string, n: string) => head + n.replace(/\D/g, ''))
+}
+
 /** Section « rare » (badge doré) : 1:24 ou plus rare, ou autographes / matériel. */
 export function isRareSection(section: Pick<Section, 'odds' | 'kind'>): boolean {
   return section.kind === 'autograph' || section.kind === 'memorabilia' || oddsRatio(section) >= 24

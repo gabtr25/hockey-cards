@@ -363,14 +363,14 @@ export const TIM_HORTONS_2025_26 = buildPreset({
       slug: 'sw',
       name: 'Hommage à Shea Weber',
       kind: 'insert',
-      odds: '1:12,000',
+      odds: '1:12000',
       cards: [['SW-1', 'Shea Weber', MTL, '1 119 exemplaires']],
     },
     {
       slug: 'tdp',
       name: 'Premier choix au repêchage',
       kind: 'other',
-      odds: '1:12,000',
+      odds: '1:12000',
       // Aucun numéro imprimé : « TDP » est un identifiant de l'application.
       // Checklist Center : « TBA »; Checklist Insider : dévoilé plus tard, Matthew Schaefer (confirmé).
       cards: [['TDP', 'Matthew Schaefer', NYI, 'Échange postal · sans numéro imprimé']],
@@ -379,7 +379,7 @@ export const TIM_HORTONS_2025_26 = buildPreset({
       slug: 'j',
       name: 'NHL Jersey Relics',
       kind: 'memorabilia',
-      odds: '1:1,800',
+      odds: '1:1800',
       cards: [
         ['J-BB', 'Brent Burns', CAR, 'Chandail'],
         ['J-BP', 'Brayden Point', TBL, 'Chandail'],
@@ -405,7 +405,7 @@ export const TIM_HORTONS_2025_26 = buildPreset({
       slug: 's',
       name: 'NHL Signatures',
       kind: 'autograph',
-      odds: '1:7,200',
+      odds: '1:7200',
       cards: [
         ['S-AN', 'Alex Newhook', MTL, 'Autographe'],
         ['S-BC', 'Blake Coleman', CGY, 'Autographe'],
@@ -429,7 +429,7 @@ export const TIM_HORTONS_2025_26 = buildPreset({
       slug: 'sj',
       name: 'NHL Signature Jersey Relics',
       kind: 'memorabilia',
-      odds: '1:89,520',
+      odds: '1:89520',
       cards: [
         ['SJ-AX', 'Arber Xhekaj', MTL, 'Autographe + chandail'],
         ['SJ-JQ', 'Jack Quinn', BUF, 'Autographe + chandail'],
@@ -443,17 +443,17 @@ export const TIM_HORTONS_2025_26 = buildPreset({
       slug: 'sa',
       name: 'Superstars Signature',
       kind: 'autograph',
-      odds: '1:134,280',
+      odds: '1:134280',
       cards: [
-        ['SA-NM', 'Nathan MacKinnon', COL, 'Autographe · 100 exemplaires · 1:134,280'],
-        ['SA-SC', 'Sidney Crosby', PIT, 'Autographe · 87 exemplaires · 1:154,345'],
+        ['SA-NM', 'Nathan MacKinnon', COL, 'Autographe · 100 exemplaires · 1:134280'],
+        ['SA-SC', 'Sidney Crosby', PIT, 'Autographe · 87 exemplaires · 1:154345'],
       ],
     },
     {
       slug: 'timbits',
       name: 'Timbits Autographs',
       kind: 'autograph',
-      odds: '1:134,280',
+      odds: '1:134280',
       // Aucun numéro imprimé : « TIMBITS » est un identifiant de l'application.
       cards: [['TIMBITS', 'Logan Stankoven', undefined, 'Autographe · 100 exemplaires · sans numéro imprimé']],
     },

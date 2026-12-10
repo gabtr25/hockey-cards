@@ -7,7 +7,7 @@
  * (Checklist Center imprime SS-8 deux fois : 15 cartes, comme annoncé.)
  * Base : équipes de la recrue et d'aujourd'hui quand elles diffèrent, telles que publiées.
  * Exclus : cartes-prix (café, beigne, carte-cadeau) et l'échange « chandail autographié encadré »
- * (5 joueurs, 1:430,560), un prix postal sans carte numérotée dans la liste.
+ * (5 joueurs, 1:430560), un prix postal sans carte numérotée dans la liste.
  * 198 cartes.
  */
 import { buildPreset } from './build'
@@ -302,7 +302,7 @@ export const TIM_HORTONS_2024_25_RR = buildPreset({
       slug: 'da',
       name: 'Debut Autographs',
       kind: 'autograph',
-      odds: '1:7,200',
+      odds: '1:7200',
       // 599 exemplaires en tout.
       cards: [
         ['DA-BN', 'Brock Nelson', NYI, 'Autographe · échange postal'],
@@ -329,10 +329,10 @@ export const TIM_HORTONS_2024_25_RR = buildPreset({
       slug: 'thds',
       name: 'Debut Season Autographs',
       kind: 'autograph',
-      odds: '1:57,408',
+      odds: '1:57408',
       cards: [
-        ['THDS-NM', 'Nathan MacKinnon', COL, 'Autographe · échange postal · 25 exemplaires · 1:172,224'],
-        ['THDS-SC', 'Sidney Crosby', PIT, 'Autographe · échange postal · 75 exemplaires · 1:57,408'],
+        ['THDS-NM', 'Nathan MacKinnon', COL, 'Autographe · échange postal · 25 exemplaires · 1:172224'],
+        ['THDS-SC', 'Sidney Crosby', PIT, 'Autographe · échange postal · 75 exemplaires · 1:57408'],
       ],
     },
   ],

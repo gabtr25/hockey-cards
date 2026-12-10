@@ -5,7 +5,7 @@ import { useRepoQuery } from '../hooks/useRepo'
 import { Button } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { PRINT_LAYOUTS, type PrintLayout } from '../components/PrintMenu'
-import { extrasOf, pctOf, progressOf, sortByRarity, sortCards, toHoldingMap, type HoldingMap } from '../lib/collection'
+import { formatOdds, extrasOf, pctOf, progressOf, sortByRarity, sortCards, toHoldingMap, type HoldingMap } from '../lib/collection'
 import { formatDate, formatMoney, formatPct, todayIso } from '../lib/format'
 import { t } from '../i18n/fr'
 
@@ -62,7 +62,7 @@ export function PrintPreview() {
   }
 
   return (
-    <div className="min-h-screen bg-[#e9edf1] print:bg-white">
+    <div className="min-h-dvh bg-[#e9edf1] print:bg-white">
       {/* Taille de page choisie, marges, numéros de page */}
       <style>{`@page { size: ${paper === 'a4' ? 'A4' : 'letter'}; margin: 12mm; @bottom-right { content: counter(page) " / " counter(pages); font: 10pt sans-serif; } }`}</style>
 
@@ -181,7 +181,7 @@ function SectionTitle({ section, extra }: { section: Section; extra?: string }) 
   return (
     <h2 className="pd-section">
       {section.name}
-      {section.odds && <span> · {section.odds}</span>}
+      {section.odds && <span> · {formatOdds(section.odds)}</span>}
       {extra && <span> · {extra}</span>}
     </h2>
   )

@@ -12,7 +12,7 @@ import {
   SetInUseError,
 } from './repository'
 import { progressOf, toHoldingMap } from '../lib/collection'
-import { PRESET_SETS } from './presets'
+import { PRESET_PATCH_VERSION, PRESET_SETS } from './presets'
 import { buildPreset, type PresetSet } from './presets/build'
 
 let n = 0
@@ -398,7 +398,7 @@ describe('corrections des sets préchargés (presetPatchVersion)', () => {
     expect(card('th-2025-26:S-MK').aliases).toBeUndefined()
     expect(card('th-2025-26:S-SK').aliases).toBeUndefined()
     expect(snap.holdings).toEqual(before)
-    expect(await repo.getMeta('presetPatchVersion')).toBe(2)
+    expect(await repo.getMeta('presetPatchVersion')).toBe(PRESET_PATCH_VERSION)
   })
 
   it('correctif 2 sur une base déjà au correctif 1 : Above the Ice, Knies, Knight; quantités intactes', async () => {
@@ -416,7 +416,7 @@ describe('corrections des sets préchargés (presetPatchVersion)', () => {
     expect([mk.team, mk.details, mk.aliases]).toEqual(['Toronto Maple Leafs', 'Autographe', undefined])
     expect(snap.cards.find((c) => c.id === 'th-2025-26:S-SK')!.team).toBe('Chicago Blackhawks')
     expect(snap.holdings).toEqual(before)
-    expect(await repo.getMeta('presetPatchVersion')).toBe(2)
+    expect(await repo.getMeta('presetPatchVersion')).toBe(PRESET_PATCH_VERSION)
   })
 
   it('appliqué une seule fois par version', async () => {
@@ -424,8 +424,8 @@ describe('corrections des sets préchargés (presetPatchVersion)', () => {
     await repo.applyPresetPatches()
     expect(await repo.applyPresetPatches()).toBe(0)
     // Une version plus récente recopie à nouveau.
-    expect(await repo.applyPresetPatches(PRESET_SETS, 3)).toBe(0)
-    expect(await repo.getMeta('presetPatchVersion')).toBe(3)
+    expect(await repo.applyPresetPatches(PRESET_SETS, PRESET_PATCH_VERSION + 1)).toBe(0)
+    expect(await repo.getMeta('presetPatchVersion')).toBe(PRESET_PATCH_VERSION + 1)
   })
 
   it('base neuve : rien à corriger, set archivé ou supprimé ignoré sans erreur', async () => {
@@ -662,5 +662,40 @@ describe('Épingler un set', () => {
     const bad = structuredClone(backup)
     ;(bad.sets[0] as unknown as Record<string, unknown>).pinned = 'oui'
     expect(validateBackup(bad).ok).toBe(false)
+  })
+})
+
+describe('cotes sans séparateur de milliers', () => {
+  it('correctif 3 : une base au correctif 2 reçoit les nouvelles cotes; quantités intactes', async () => {
+    const withCommas = (x: string) => x.replace(/1:(\d+)(\d{3})\b/g, '1:$1,$2')
+    const old = PRESET_SETS.map((p) => ({
+      ...p,
+      sections: p.sections.map((s) => (s.odds ? { ...s, odds: withCommas(s.odds) } : s)),
+      cards: p.cards.map((c) => (c.details ? { ...c, details: withCommas(c.details) } : c)),
+    }))
+    await repo.seedPresetSets(old)
+    await repo.setMeta('presetPatchVersion', 2)
+    await repo.setQuantity('th-2025-26:SA-SC', 2)
+    const section = async () => (await repo.getSnapshot()).sections.find((s) => s.id === 'th-2025-26:sj')?.odds
+    expect(await section()).toBe('1:89,520')
+    const before = (await repo.getSnapshot()).holdings
+
+    expect(await repo.applyPresetPatches()).toBeGreaterThan(0)
+    const snap = await repo.getSnapshot()
+    expect(await section()).toBe('1:89520')
+    expect(snap.sections.filter((s) => s.odds?.includes(','))).toEqual([])
+    expect(snap.cards.filter((c) => /1:\d+,/.test(c.details ?? ''))).toEqual([])
+    expect(snap.holdings).toEqual(before)
+  })
+
+  it('enregistrer un set : « 1:12,000 » et « 1:12 000 » deviennent « 1:12000 »', async () => {
+    const odds = ['1:12,000', '1:12 000', '1:12000', '1:8']
+    const saved = await repo.saveSetContent({
+      set: { name: 'Essai', year: '2025-26', brand: '', isPreset: false },
+      sections: odds.map((o, i) => ({ key: `k${i}`, name: `S${i}`, kind: 'insert', odds: o, order: i })),
+      cards: [],
+    })
+    const c = (await repo.getSetContent(saved.id))!
+    expect([...c.sections].sort((a, b) => a.order - b.order).map((s) => s.odds)).toEqual(['1:12000', '1:12000', '1:12000', '1:8'])
   })
 })

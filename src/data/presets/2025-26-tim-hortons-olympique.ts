@@ -260,7 +260,7 @@ export const TIM_HORTONS_2025_26_OLYMPIQUE = buildPreset({
       slug: 'tcs',
       name: 'Team Canada Signatures',
       kind: 'autograph',
-      odds: '1:7,200',
+      odds: '1:7200',
       cards: withTeam(
         TEAM,
         (
@@ -308,21 +308,21 @@ export const TIM_HORTONS_2025_26_OLYMPIQUE = buildPreset({
       slug: 'tcs-sc',
       name: 'Sidney Crosby Team Canada Signatures',
       kind: 'autograph',
-      odds: '1:78,860',
+      odds: '1:78860',
       cards: withTeam(TEAM, [['TCS-SC', 'Sidney Crosby', 'Autographe · /87 · sans numéro imprimé']]),
     },
     {
       slug: 'tcs-nm',
       name: 'Nathan MacKinnon Team Canada Signatures',
       kind: 'autograph',
-      odds: '1:236,580',
+      odds: '1:236580',
       cards: withTeam(TEAM, [['TCS-NM', 'Nathan MacKinnon', 'Autographe · /29 · sans numéro imprimé']]),
     },
     {
       slug: 'gg',
       name: 'Golden Goal Autograph',
       kind: 'autograph',
-      odds: '1:686,080',
+      odds: '1:686080',
       cards: withTeam(TEAM, [['GG', 'Sidney Crosby', 'Autographe · /10 · sans numéro imprimé']]),
     },
   ],

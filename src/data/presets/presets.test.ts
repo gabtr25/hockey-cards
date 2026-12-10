@@ -84,7 +84,7 @@ describe('Tim Hortons 2024-25 : nombre de cartes par section (sources)', () => {
   })
   it('cotes et cartes particulières', () => {
     const odds = Object.fromEntries(TIM_HORTONS_2024_25.sections.map((s) => [s.name, s.odds]))
-    expect(odds).toMatchObject({ 'Pure Gold': '1:7', 'Above the Ice': '1:8', 'NHL Signatures Jersey Relics': '1:86,598' })
+    expect(odds).toMatchObject({ 'Pure Gold': '1:7', 'Above the Ice': '1:8', 'NHL Signatures Jersey Relics': '1:86598' })
     const card = (n: string) => TIM_HORTONS_2024_25.cards.find((c) => c.number === n)!
     expect(card('DP-1')).toMatchObject({ player: 'Macklin Celebrini', team: 'San Jose Sharks' })
     expect(card('1993-A').player).toBe('Sidney Crosby')

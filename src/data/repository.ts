@@ -10,7 +10,7 @@ import {
 import { PRESET_PATCH_VERSION, PRESET_SETS, PRESET_SET_IDS, type PresetSet } from './presets'
 import { BACKUP_APP_ID, BACKUP_VERSION, type BackupData, type BackupFile } from './backup'
 import { normalizeNumber } from '../lib/cardNumber'
-import { classifyPack, countIds, tradeDelta, type PackEntryKind } from '../lib/collection'
+import { formatOdds, classifyPack, countIds, tradeDelta, type PackEntryKind } from '../lib/collection'
 
 export type { Card, CardSet, Holding, Pack, Section, SectionKind, Trade } from './db'
 
@@ -282,7 +282,9 @@ export class DexieRepository implements Repository {
           sectionIdByKey.set(s.key, id)
           const { key: _key, ...rest } = s
           void _key
-          return { ...rest, id, setId: set.id, order: i }
+          const section: Section = { ...rest, id, setId: set.id, order: i }
+          if (section.odds) section.odds = formatOdds(section.odds)
+          return section
         })
         const cards: Card[] = input.cards.map((c) => {
           const sectionId = sectionIdByKey.get(c.sectionKey)

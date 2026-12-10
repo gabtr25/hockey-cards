@@ -2,14 +2,17 @@ import { describe, expect, it } from 'vitest'
 import type { Card, CardSet, Holding, Section } from '../data/db'
 import {
   classifyPack,
+  formatOdds,
   isRareSection,
   oddsRatio,
+  parseOdds,
   progressOf,
   sortByRarity,
   summarizeSet,
   toHoldingMap,
   tradeDelta,
 } from './collection'
+import { PRESET_SETS } from '../data/presets'
 
 const set: CardSet = { id: 's', name: 'S', year: '2025-26', brand: 'B', isPreset: false, createdAt: '', archived: false }
 const sections: Section[] = [
@@ -77,5 +80,27 @@ describe('paquet : nouvelle ou double', () => {
 describe('échange', () => {
   it('donné −1, reçu +1 (cumulés)', () => {
     expect(Object.fromEntries(tradeDelta({ gave: ['a', 'a', 'b'], got: ['c', 'b'] }))).toEqual({ a: -2, b: 0, c: 1 })
+  })
+})
+
+describe('formatOdds / parseOdds : séparateurs de milliers', () => {
+  it('les trois formes sont lues et affichées pareil', () => {
+    for (const x of ['1:12,000', '1:12 000', '1:12000', '1:12\u00a0000', '1:12\u202f000', ' 1 : 12,000 ']) {
+      expect(parseOdds(x)).toBe(12000)
+      expect(formatOdds(x)).toBe('1:12000')
+    }
+  })
+  it('jamais de séparateur; le reste du texte est gardé', () => {
+    for (let n = 1; n < 5_000_000; n = n * 3 + 7)
+      for (const loc of ['en-CA', 'fr-CA']) expect(formatOdds(`1:${n.toLocaleString(loc)}`)).toBe(`1:${n}`)
+    expect(formatOdds('1:8 (À vérifier)')).toBe('1:8 (À vérifier)')
+    expect(formatOdds('1:134,280 / 1:154,345')).toBe('1:134280 / 1:154345')
+    expect(formatOdds('')).toBe('')
+  })
+  it('sets fournis : aucune cote avec séparateur', () => {
+    for (const p of PRESET_SETS) {
+      for (const s of p.sections) if (s.odds) expect(formatOdds(s.odds)).toBe(s.odds)
+      for (const c of p.cards) expect(c.details ?? '').not.toMatch(/1:\d+[,\s]\d{3}\b/)
+    }
   })
 })

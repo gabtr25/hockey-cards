@@ -4,7 +4,7 @@ import { useRepoQuery } from '../hooks/useRepo'
 import { Badge, ButtonLink, EmptyState, PageHeader } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { ProgressBar } from '../components/cards'
-import { isRareSection, pctOf, summarizeSet, toHoldingMap, type SetSummary } from '../lib/collection'
+import { formatOdds, isRareSection, pctOf, summarizeSet, toHoldingMap, type SetSummary } from '../lib/collection'
 import { daysBetween, formatDate, formatInt, formatMoney, formatPct } from '../lib/format'
 import { packStats, type PackStats } from '../lib/stats'
 import { latestFinds } from '../lib/history'
@@ -410,7 +410,7 @@ function SetCard({ summary, stats, pinnedOtherSeason = false }: { summary: SetSu
                 <li key={s.section.id} className="grid grid-cols-[minmax(0,1fr)_7rem_4.5rem] items-center gap-3 text-[0.95rem]">
                   <span className="truncate text-ink">
                     {s.section.name}
-                    {s.section.odds && <span className="text-ink-2"> · {s.section.odds}</span>}
+                    {s.section.odds && <span className="text-ink-2"> · {formatOdds(s.section.odds)}</span>}
                   </span>
                   <ProgressBar owned={s.owned} total={s.total} label={s.section.name} thin />
                   <span className="tabular text-right text-ink-2">{t.collections.sectionLine(s.owned, s.total)}</span>

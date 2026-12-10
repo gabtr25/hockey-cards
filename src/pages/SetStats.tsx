@@ -3,7 +3,7 @@ import type { SetContent } from '../data/repository'
 import { useRepoQuery } from '../hooks/useRepo'
 import { Badge, Card as Panel, Stat } from '../components/ui'
 import { InfoToggle } from '../components/InfoToggle'
-import { progressOf, toHoldingMap } from '../lib/collection'
+import { formatOdds, progressOf, toHoldingMap } from '../lib/collection'
 import { insertLuck, LUCKY_RATIO, packStats, remainingPacks, UNLUCKY_RATIO, type Luck } from '../lib/stats'
 import { formatDec, formatInt, formatPct } from '../lib/format'
 import { t } from '../i18n/fr'
@@ -90,7 +90,7 @@ export function SetStats({ content }: { content: SetContent }) {
             {luck.map((l) => (
               <li key={l.section.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
                 <span className="min-w-[12rem] flex-1 font-semibold">
-                  {l.section.name} <span className="font-normal text-ink-2">· {l.section.odds}</span>
+                  {l.section.name} <span className="font-normal text-ink-2">· {formatOdds(l.section.odds ?? '')}</span>
                 </span>
                 <span className="tabular text-ink-2">{s.luckPulled(l.pulled, formatDec(l.expected))}</span>
                 <Badge tone={luckTone[l.luck]}>{s.luck[l.luck]}</Badge>

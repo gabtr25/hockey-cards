@@ -1,5 +1,5 @@
 import type { Section } from '../data/db'
-import { isRareSection, statusOf } from '../lib/collection'
+import { formatOdds, isRareSection, statusOf } from '../lib/collection'
 import { Badge } from './ui'
 import { Icon } from './Icon'
 import { t } from '../i18n/fr'
@@ -49,7 +49,7 @@ export function SectionMeta({ section }: { section: Pick<Section, 'kind' | 'odds
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
       {section.kind !== 'base' && <Badge tone="neutral">{t.kinds[section.kind]}</Badge>}
-      {section.odds && <Badge tone={isRareSection(section) ? 'gold' : 'neutral'}>{t.checklist.oddsLabel(section.odds)}</Badge>}
+      {section.odds && <Badge tone={isRareSection(section) ? 'gold' : 'neutral'}>{t.checklist.oddsLabel(formatOdds(section.odds))}</Badge>}
       {isRareSection(section) && (
         <Badge tone="gold">
           <Icon name="star" size={14} className="mr-1" />

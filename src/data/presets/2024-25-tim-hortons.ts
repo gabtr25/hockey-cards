@@ -362,7 +362,7 @@ export const TIM_HORTONS_2024_25 = buildPreset({
       slug: 'ml',
       name: 'Hommage à Mario Lemieux',
       kind: 'insert',
-      odds: '1:12,000',
+      odds: '1:12000',
       cards: [
         // Numéro imprimé ML-2 (les deux sources).
         ['ML-2', 'Mario Lemieux', PIT],
@@ -372,7 +372,7 @@ export const TIM_HORTONS_2024_25 = buildPreset({
       slug: 'dp',
       name: 'Premier choix au repêchage',
       kind: 'other',
-      odds: '1:12,000',
+      odds: '1:12000',
       cards: [
         // Checklist Center : « Redemption Card »; Checklist Insider : Macklin Celebrini (confirmé par Upper Deck).
         ['DP-1', 'Macklin Celebrini', SJS, 'Échange postal'],
@@ -382,7 +382,7 @@ export const TIM_HORTONS_2024_25 = buildPreset({
       slug: 'j',
       name: 'NHL Jersey Relics',
       kind: 'memorabilia',
-      odds: '1:1,800',
+      odds: '1:1800',
       cards: [
         ['J-AM', 'Auston Matthews', TOR, 'Chandail'],
         ['J-BP', 'Brayden Point', TBL, 'Chandail'],
@@ -408,7 +408,7 @@ export const TIM_HORTONS_2024_25 = buildPreset({
       slug: 's',
       name: 'NHL Signatures',
       kind: 'autograph',
-      odds: '1:7,200',
+      odds: '1:7200',
       cards: [
         ['S-AS', 'Andrei Svechnikov', CAR, 'Autographe'],
         ['S-AX', 'Arber Xhekaj', MTL, 'Autographe'],
@@ -431,7 +431,7 @@ export const TIM_HORTONS_2024_25 = buildPreset({
       slug: 'sj',
       name: 'NHL Signatures Jersey Relics',
       kind: 'autograph',
-      odds: '1:86,598',
+      odds: '1:86598',
       cards: [
         ['SJ-AL', 'Alexis Lafreniere', NYR, 'Autographe · chandail'],
         ['SJ-CM', 'Connor McDavid', EDM, 'Autographe · chandail'],
@@ -445,10 +445,10 @@ export const TIM_HORTONS_2024_25 = buildPreset({
       slug: 'ss',
       name: 'Superstar Signatures',
       kind: 'autograph',
-      odds: '1:129,896',
+      odds: '1:129896',
       cards: [
-        ['NM', 'Nathan MacKinnon', COL, 'Autographe · environ 100 exemplaires · 1:129,896'],
-        ['SC', 'Sidney Crosby', PIT, 'Autographe · environ 87 exemplaires · 1:149,306'],
+        ['NM', 'Nathan MacKinnon', COL, 'Autographe · environ 100 exemplaires · 1:129896'],
+        ['SC', 'Sidney Crosby', PIT, 'Autographe · environ 87 exemplaires · 1:149306'],
       ],
     },
   ],

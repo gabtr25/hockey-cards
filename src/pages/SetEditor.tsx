@@ -16,7 +16,7 @@ import { Icon } from '../components/Icon'
 import { useConfirm, useToast } from '../components/feedback'
 import { normalizeNumber } from '../lib/cardNumber'
 import { parseCardList } from '../lib/paste'
-import { sortCards } from '../lib/collection'
+import { formatOdds, sortCards } from '../lib/collection'
 import { t } from '../i18n/fr'
 
 type LocalSection = SectionDraft
@@ -53,7 +53,7 @@ export function SetEditor() {
       setYear(content.set.year)
       setBrand(content.set.brand)
       setNotes(content.set.notes ?? '')
-      setSections(content.sections.map((s) => ({ id: s.id, key: s.id, name: s.name, kind: s.kind, odds: s.odds, order: s.order })))
+      setSections(content.sections.map((s) => ({ id: s.id, key: s.id, name: s.name, kind: s.kind, odds: s.odds && formatOdds(s.odds), order: s.order })))
       setCards(
         sortCards(content.cards).map((c) => ({
           id: c.id,
@@ -180,7 +180,7 @@ export function SetEditor() {
         sections: sections.map((s, i) => ({
           ...s,
           name: s.name.trim(),
-          odds: s.odds?.trim() || undefined,
+          odds: formatOdds(s.odds ?? '') || undefined,
           order: i,
         })),
         cards: cards.map(({ _k, ...c }) => {

@@ -34,5 +34,6 @@ export const FEATURED_PRESET_ID: string | undefined = PRESET_SETS.find((p) => p.
  *     Kucherov AA-4 → Tampa Bay, Byfield #66 et Schaefer confirmés, « À vérifier » sur la cote Above the Ice.
  * 2 — Cote Above the Ice 1:8 confirmée; S-MK Matthew Knies (Toronto) et S-SK Spencer Knight (Chicago)
  *     confirmés (« À vérifier » retiré).
+ * 3 — Cotes sans séparateur de milliers (« 1:12000 »).
  */
-export const PRESET_PATCH_VERSION = 2
+export const PRESET_PATCH_VERSION = 3

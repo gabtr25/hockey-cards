@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import { Icon, type IconName } from './Icon'
 import { UpdateBanner } from './UpdateBanner'
@@ -18,11 +19,41 @@ const items: NavItem[] = [
   { to: '/reglages', label: t.nav.settings, short: t.nav.settings, icon: 'settings' },
 ]
 
+/**
+ * Vrai quand le contenu dépasse la fenêtre. L'espace sous le contenu n'est ajouté que dans ce cas :
+ * un espace fixe ferait défiler une page dont le contenu tient pourtant dans la fenêtre.
+ */
+function useContentOverflows() {
+  const mainRef = useRef<HTMLElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
+  const [overflows, setOverflows] = useState(false)
+  useLayoutEffect(() => {
+    const main = mainRef.current
+    const content = contentRef.current
+    if (!main || !content) return
+    const measure = () => {
+      // Position dans la page (sans le défilement), plus la place de la barre d'onglets sur mobile.
+      const bottom = content.getBoundingClientRect().bottom + window.scrollY
+      setOverflows(bottom + parseFloat(getComputedStyle(main).paddingBottom) > window.innerHeight)
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(content)
+    window.addEventListener('resize', measure)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [])
+  return { mainRef, contentRef, overflows }
+}
+
 export function Layout() {
+  const { mainRef, contentRef, overflows } = useContentOverflows()
   return (
-    <div className="min-h-screen md:flex">
+    <div className="min-h-dvh md:flex">
       {/* Barre latérale — ordinateur / tablette */}
-      <aside className="sticky top-0 hidden h-screen w-[250px] shrink-0 flex-col bg-navy text-white md:flex">
+      <aside className="sticky top-0 hidden h-dvh w-[250px] shrink-0 flex-col bg-navy text-white md:flex">
         <div className="flex items-center gap-3 px-6 pt-7 pb-8">
           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-white">
             <Icon name="collection" size={24} />
@@ -50,10 +81,14 @@ export function Layout() {
       </aside>
 
       {/* Contenu */}
-      <main className="min-w-0 flex-1 px-4 pt-6 pb-28 md:px-10 md:pt-10 md:pb-12">
-        <div className="mx-auto max-w-[1200px]">
+      <main
+        ref={mainRef}
+        className="min-w-0 flex-1 px-4 pt-6 pb-[calc(4rem+1px+env(safe-area-inset-bottom))] md:px-10 md:pt-10 md:pb-0"
+      >
+        <div ref={contentRef} className="mx-auto flow-root max-w-[1200px]">
           <Outlet />
         </div>
+        {overflows && <div aria-hidden="true" className="no-print h-12" />}
       </main>
 
       <UpdateBanner />

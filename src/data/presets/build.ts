@@ -7,8 +7,8 @@ export interface PresetSet {
   cards: Card[]
 }
 
-/** [numéro tel qu'imprimé, joueur, équipe?, détails?] */
-export type CardRow = [number: string, player: string, team?: string, details?: string]
+/** [numéro tel qu'imprimé, joueur, équipe?, détails?, autres orthographes?] */
+export type CardRow = [number: string, player: string, team?: string, details?: string, aliases?: string[]]
 
 export interface SectionDef {
   /** Morceau d'identifiant stable : « base », « ai »… */
@@ -53,16 +53,17 @@ export function buildPreset(def: PresetDef): PresetSet {
     const section: Section = { id: sectionId, setId: def.id, name: s.name, kind: s.kind, order: i }
     if (s.odds) section.odds = s.odds
     sections.push(section)
-    s.cards.forEach(([number, player, team, details], j) => {
+    s.cards.forEach(([number, player, team, details, aliases], j) => {
       const card: Card = { id: `${def.id}:${number}`, setId: def.id, sectionId, number, player, order: j }
       if (team) card.team = team
       if (details) card.details = details
+      if (aliases?.length) card.aliases = aliases
       cards.push(card)
     })
   })
   return { set, sections, cards }
 }
 
-/** Ajoute la même équipe à une liste [numéro, joueur]. */
-export const withTeam = (team: string, rows: [string, string, string?][]): CardRow[] =>
-  rows.map(([n, p, d]) => (d ? [n, p, team, d] : [n, p, team]))
+/** Ajoute la même équipe à une liste [numéro, joueur, détails?, autres orthographes?]. */
+export const withTeam = (team: string, rows: [string, string, string?, string[]?][]): CardRow[] =>
+  rows.map(([n, p, d, a]) => [n, p, team, d, a])

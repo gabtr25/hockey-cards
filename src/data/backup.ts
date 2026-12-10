@@ -61,6 +61,7 @@ const checkCard: Check = (c) => {
   if (!isStr(c.player)) return 'player'
   if (!isOptStr(c.team)) return 'team'
   if (!isOptStr(c.details)) return 'details'
+  if (c.aliases !== undefined && !(Array.isArray(c.aliases) && c.aliases.every(isStr))) return 'aliases'
   if (!isNum(c.order)) return 'order'
   return null
 }

@@ -39,6 +39,8 @@ export interface Card {
   team?: string
   /** Ex. « Recrue ». */
   details?: string
+  /** Autres orthographes (celle imprimée, si elle est fautive) : trouvées par la recherche. */
+  aliases?: string[]
   order: number
 }
 

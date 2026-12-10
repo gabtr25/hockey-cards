@@ -64,10 +64,17 @@ export function fold(s: string): string {
 }
 
 /** La carte correspond-elle à la recherche (numéro ou nom du joueur) ? */
-export function matchesQuery(card: { number: string; player: string; team?: string }, query: string): boolean {
+export function matchesQuery(
+  card: { number: string; player: string; team?: string; aliases?: string[] },
+  query: string,
+): boolean {
   const q = fold(query)
   if (!q) return true
   const qn = normalizeNumber(query)
   if (qn && normalizeNumber(card.number).startsWith(qn)) return true
-  return fold(card.player).includes(q) || (card.team ? fold(card.team).includes(q) : false)
+  return (
+    fold(card.player).includes(q) ||
+    (card.team ? fold(card.team).includes(q) : false) ||
+    (card.aliases?.some((a) => fold(a).includes(q)) ?? false)
+  )
 }

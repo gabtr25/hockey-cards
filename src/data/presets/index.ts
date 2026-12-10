@@ -13,3 +13,14 @@ export type { PresetSet } from './build'
 export const PRESET_SETS: readonly PresetSet[] = [TIM_HORTONS_2025_26, TIM_HORTONS_2025_26_OLYMPIQUE]
 
 export const PRESET_SET_IDS: readonly string[] = PRESET_SETS.map((p) => p.set.id)
+
+/**
+ * Version des corrections de données des sets préchargés. À AUGMENTER de 1 chaque fois qu'un nom,
+ * une équipe, des détails, des orthographes ou une cote changent dans un fichier de preset :
+ * au prochain lancement, Repository.applyPresetPatches recopie ces champs sur les cartes et sections
+ * déjà insérées (par identifiant fixe), sans jamais toucher aux quantités.
+ * Historique :
+ * 1 — Phase 3 : coquilles corrigées (Rielly, Sanheim, Burns, Desbiens, Barzal, Duchene, Shanahan),
+ *     Kucherov AA-4 → Tampa Bay, Byfield #66 et Schaefer confirmés, « À vérifier » sur la cote Above the Ice.
+ */
+export const PRESET_PATCH_VERSION = 1

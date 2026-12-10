@@ -4,8 +4,13 @@ import { useRepoQuery } from '../hooks/useRepo'
 import { Badge, ButtonLink, EmptyState, PageHeader, Toggle } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { ProgressBar } from '../components/cards'
-import { pctOf, summarizeSet, toHoldingMap, type SetSummary } from '../lib/collection'
-import { daysBetween, formatInt, formatMoney, formatPct } from '../lib/format'
+import { isRareSection, pctOf, summarizeSet, toHoldingMap, type SetSummary } from '../lib/collection'
+import { daysBetween, formatDate, formatInt, formatMoney, formatPct } from '../lib/format'
+import { packStats, type PackStats } from '../lib/stats'
+import { latestFinds } from '../lib/history'
+import { computeMilestones } from '../lib/milestones'
+import { milestoneLabel } from '../components/milestoneLabel'
+import type { Card, CardSet, Section } from '../data/repository'
 import { t } from '../i18n/fr'
 
 const BACKUP_REMINDER_DAYS = 30
@@ -16,12 +21,14 @@ export function Collections() {
     async (r) => ({
       snap: await r.getSnapshot({ includeArchived: true }),
       lastBackupAt: await r.getMeta<string>('lastBackupAt'),
+      packs: await r.listPacks(),
+      trades: await r.listTrades(),
     }),
     [],
   )
 
   if (!data) return <p className="text-ink-2">{t.common.loading}</p>
-  const { snap, lastBackupAt } = data
+  const { snap, lastBackupAt, packs, trades } = data
   const map = toHoldingMap(snap.holdings)
   const summaries = snap.sets
     .filter((s) => showArchived || !s.archived)
@@ -78,8 +85,20 @@ export function Collections() {
       ) : (
         <div className="grid gap-5 xl:grid-cols-2">
           {summaries.map((s) => (
-            <SetCard key={s.set.id} summary={s} />
+            <SetCard key={s.set.id} summary={s} stats={packStats(s.set.id, packs, trades)} />
           ))}
+        </div>
+      )}
+
+      {snap.sets.length > 0 && (
+        <div className="mt-8 grid items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <LatestFinds
+            finds={latestFinds(packs, trades, 8)}
+            cards={snap.cards}
+            sections={snap.sections}
+            sets={snap.sets}
+          />
+          <Milestones milestones={computeMilestones({ ...snap, packs, trades })} />
         </div>
       )}
 
@@ -92,7 +111,87 @@ export function Collections() {
   )
 }
 
-function SetCard({ summary }: { summary: SetSummary }) {
+function LatestFinds({
+  finds,
+  cards,
+  sections,
+  sets,
+}: {
+  finds: ReturnType<typeof latestFinds>
+  cards: Card[]
+  sections: Section[]
+  sets: CardSet[]
+}) {
+  const f = t.finds
+  const cardById = new Map(cards.map((c) => [c.id, c]))
+  const sectionById = new Map(sections.map((s) => [s.id, s]))
+  const setById = new Map(sets.map((s) => [s.id, s]))
+  const rows = finds.flatMap((r) => {
+    const card = cardById.get(r.cardId)
+    return card ? [{ r, card, section: sectionById.get(card.sectionId), set: setById.get(card.setId) }] : []
+  })
+  return (
+    <section className="card p-5 md:p-6">
+      <h2 className="mb-3 flex items-center gap-2 text-xl font-bold">
+        <Icon name="sparkle" className="text-owned" />
+        {f.title}
+      </h2>
+      {rows.length === 0 ? (
+        <p className="text-ink-2">{f.empty}</p>
+      ) : (
+        <ul className="flex flex-col divide-y divide-line">
+          {rows.map(({ r, card, section, set }) => (
+            <li key={`${r.eventId}-${r.cardId}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
+              <span className="font-display tabular w-20 text-[1.1rem] font-bold">{card.number}</span>
+              <span className="min-w-[10rem] flex-1">
+                <span className="block font-semibold">
+                  {card.player}{' '}
+                  {section && isRareSection(section) && (
+                    <Badge tone="gold">
+                      <Icon name="star" size={14} className="mr-1" />
+                      {t.status.rare}
+                    </Badge>
+                  )}
+                </span>
+                <span className="block text-[0.92rem] text-ink-2">
+                  {set?.name}
+                  {section && section.kind !== 'base' ? ` · ${section.name}` : ''}
+                </span>
+              </span>
+              <span className="text-right text-[0.92rem] text-ink-2">
+                <span className="block">{formatDate(r.date)}</span>
+                <span className="block">{r.source === 'pack' ? f.fromPack : f.fromTrade}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+function Milestones({ milestones }: { milestones: ReturnType<typeof computeMilestones> }) {
+  if (!milestones.length) return null
+  return (
+    <section className="card p-5 md:p-6">
+      <h2 className="mb-3 flex items-center gap-2 text-xl font-bold">
+        <Icon name="trophy" className="text-gold-ink" />
+        {t.milestones.title}
+      </h2>
+      <ul className="flex flex-col gap-2">
+        {milestones.map((m) => (
+          <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-gold/35 bg-gold-bg px-3.5 py-2">
+            <Icon name="trophy" size={18} className="shrink-0 text-gold-ink" />
+            <span className="min-w-0 flex-1 font-semibold text-gold-ink">{milestoneLabel(m)}</span>
+            <span className="text-[0.88rem] text-ink-2">{m.date ? formatDate(m.date) : t.milestones.noDate}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function SetCard({ summary, stats }: { summary: SetSummary; stats: PackStats }) {
   const { set, overall, sections, base } = summary
   const pct = pctOf(overall)
   return (
@@ -147,6 +246,11 @@ function SetCard({ summary }: { summary: SetSummary }) {
           <span className="text-ink-2">{t.collections.doubles} : </span>
           <span className="font-display tabular font-bold text-dbl-ink">{formatInt(overall.doubles)}</span>
         </span>
+        {stats.packs > 0 && (
+          <span className="text-ink-2">
+            {t.stats.summaryPacks(stats.packs)} · {t.stats.summaryNew(formatPct(stats.pctNew))}
+          </span>
+        )}
         <span>
           <span className="text-ink-2">{t.collections.value} : </span>
           <span className="font-display tabular font-bold">

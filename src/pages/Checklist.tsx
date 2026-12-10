@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { repo, type Card, type Holding, type Section } from '../data/repository'
 import { useRepoQuery } from '../hooks/useRepo'
 import { Button, ButtonLink, PageHeader, Stat } from '../components/ui'
@@ -9,6 +9,8 @@ import { fold, matchesQuery, normalizeNumber } from '../lib/cardNumber'
 import { pctOf, progressOf, sortCards, summarizeSet, toHoldingMap } from '../lib/collection'
 import { formatInt, formatMoney, formatPct, moneyInput, parseMoney } from '../lib/format'
 import { t } from '../i18n/fr'
+import { SetStats } from './SetStats'
+import { PrintMenu } from '../components/PrintMenu'
 
 type Filter = 'all' | 'missing' | 'owned' | 'doubles'
 type Sort = 'number' | 'player'
@@ -28,6 +30,8 @@ function passes(filter: Filter, q: number) {
 export function Checklist() {
   const { id = '' } = useParams()
   const content = useRepoQuery((r) => r.getSetContent(id), [id])
+  const [params] = useSearchParams()
+  const tab: 'list' | 'stats' = params.get('vue') === 'stats' ? 'stats' : 'list'
 
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
@@ -109,6 +113,7 @@ export function Checklist() {
 
   // Clavier global : taper un numéro n'importe où (hors champ de saisie) pour y sauter.
   useEffect(() => {
+    if (tab !== 'list') return
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return
       if (document.querySelector('dialog[open]')) return
@@ -125,7 +130,7 @@ export function Checklist() {
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [jumpTo])
+  }, [jumpTo, tab])
 
   useEffect(() => () => clearTimeout(jumpTimer.current), [])
 
@@ -178,6 +183,7 @@ export function Checklist() {
             <ButtonLink to={`/sets/${id}/modifier`} variant="secondary" size="lg" icon="edit">
               {c.editSet}
             </ButtonLink>
+            <PrintMenu setId={id} />
             <ButtonLink to={`/paquet?set=${id}`} variant="cta" size="lg" icon="pack">
               {c.openPack}
             </ButtonLink>
@@ -185,6 +191,27 @@ export function Checklist() {
         }
       />
 
+      <nav aria-label={t.setTabs.label} className="mb-6 flex gap-1 border-b border-line">
+        {(['list', 'stats'] as const).map((v) => (
+          <Link
+            key={v}
+            to={v === 'list' ? `/sets/${id}` : `/sets/${id}?vue=stats`}
+            replace
+            aria-current={tab === v ? 'page' : undefined}
+            className={`-mb-px inline-flex min-h-12 items-center gap-2 border-b-3 px-5 font-semibold ${
+              tab === v ? 'border-red text-navy' : 'border-transparent text-ink-2 hover:text-navy'
+            }`}
+          >
+            <Icon name={v === 'list' ? 'list' : 'chart'} />
+            {t.setTabs[v]}
+          </Link>
+        ))}
+      </nav>
+
+      {tab === 'stats' ? (
+        <SetStats content={content} />
+      ) : (
+      <>
       <div className="mb-6 grid gap-4 md:grid-cols-3">
         <Stat
           label={c.progress}
@@ -322,6 +349,8 @@ export function Checklist() {
         >
           {jump.found ? c.jumpTo(jump.q) : c.jumpNotFound(jump.q)}
         </div>
+      )}
+      </>
       )}
     </>
   )

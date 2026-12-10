@@ -33,7 +33,7 @@ describe('Tim Hortons 2025-26 : nombre de cartes par section (sources)', () => {
   })
   it('cotes imprimées', () => {
     const odds = Object.fromEntries(TIM_HORTONS_2025_26.sections.map((s) => [s.name, s.odds]))
-    expect(odds['Above the Ice']).toBe('1:8')
+    expect(odds['Above the Ice']).toBe('1:8 (À vérifier)')
     expect(odds['True North Heroes']).toBe('1:4')
     expect(odds['Co-Stars']).toBe('1:24')
   })

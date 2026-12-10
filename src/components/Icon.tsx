@@ -16,6 +16,13 @@ const paths = {
       <path d="M10 11h4M10 15h4" />
     </>
   ),
+  chart: <path d="M4 20V11M10 20V5M16 20v-6M3 20h18" />,
+  trophy: (
+    <>
+      <path d="M8 4h8v5a4 4 0 0 1-8 0V4Z" />
+      <path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6" />
+    </>
+  ),
   list: <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />,
   trade: <path d="M4 8h14l-4-4M20 16H6l4 4" />,
   settings: (

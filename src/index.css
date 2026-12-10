@@ -95,3 +95,229 @@ input[type='number'] {
     break-inside: avoid;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Impression (aperçu à l'écran + @media print)                        */
+/* Noir et blanc, 11 pt minimum. Tailles en pt/mm, indépendantes du    */
+/* zoom de l'application.                                              */
+/* ------------------------------------------------------------------ */
+
+.print-sheet {
+  box-sizing: border-box;
+  margin: 0 auto 10mm;
+  padding: 12mm;
+  background: #fff;
+  color: #000;
+  box-shadow: 0 2px 10px rgb(15 42 68 / 0.18);
+}
+.print-sheet.paper-letter {
+  width: 215.9mm;
+}
+.print-sheet.paper-a4 {
+  width: 210mm;
+}
+/* À l'écran, une feuille de cartable a la hauteur d'une vraie page. */
+.print-page.paper-letter {
+  min-height: 279.4mm;
+}
+.print-page.paper-a4 {
+  min-height: 297mm;
+}
+
+.print-doc {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 11pt;
+  line-height: 1.3;
+}
+.pd-header {
+  border-bottom: 1.5pt solid #000;
+  padding-bottom: 3mm;
+  margin-bottom: 4mm;
+}
+.pd-header h1 {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 18pt;
+  font-weight: 700;
+  margin: 0;
+}
+.pd-header p {
+  margin: 1mm 0 0;
+}
+.pd-header .pd-doc {
+  font-size: 13pt;
+  font-weight: 700;
+}
+.pd-section {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 13pt;
+  font-weight: 700;
+  margin: 6mm 0 2mm;
+  break-after: avoid;
+}
+.pd-section span {
+  font-weight: 400;
+}
+.pd-block:first-of-type .pd-section {
+  margin-top: 0;
+}
+.pd-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.pd-table th,
+.pd-table td {
+  border-bottom: 0.75pt solid #777;
+  padding: 1.4mm 1.5mm;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.pd-table th {
+  border-bottom: 1.25pt solid #000;
+  font-weight: 700;
+}
+.pd-table thead {
+  display: table-header-group;
+}
+.pd-table tr {
+  break-inside: avoid;
+}
+.pd-c {
+  text-align: center !important;
+}
+.pd-num,
+.pd-strong {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pd-box {
+  display: inline-block;
+  width: 4.2mm;
+  height: 4.2mm;
+  border: 1pt solid #000;
+  line-height: 4mm;
+  text-align: center;
+  font-weight: 700;
+}
+.pd-blank {
+  display: block;
+  height: 4.6mm;
+  border-bottom: 0.75pt solid #000;
+}
+.pd-empty {
+  font-size: 12pt;
+  margin-top: 6mm;
+}
+
+/* Colonnes */
+.pd-checklist th:nth-child(1) { width: 15mm; }
+.pd-checklist th:nth-child(3) { width: 37mm; }
+.pd-checklist th:nth-child(4) { width: 24mm; }
+.pd-checklist th:nth-child(5) { width: 9mm; }
+.pd-checklist th:nth-child(6) { width: 10mm; }
+.pd-checklist th:nth-child(7) { width: 20mm; }
+.pd-checklist th:nth-child(8) { width: 30mm; }
+.pd-missing th:nth-child(1) { width: 9mm; }
+.pd-missing th:nth-child(2) { width: 17mm; }
+.pd-missing th:nth-child(4) { width: 45mm; }
+.pd-missing th:nth-child(5) { width: 40mm; }
+.pd-doubles th:nth-child(1) { width: 17mm; }
+.pd-doubles th:nth-child(3) { width: 50mm; }
+.pd-doubles th:nth-child(4) { width: 18mm; }
+.pd-doubles th:nth-child(5) { width: 26mm; }
+
+/* Pages de cartable */
+.pd-legend,
+.pd-running {
+  margin: 0 0 3mm;
+}
+.pd-running {
+  font-weight: 700;
+  border-bottom: 1pt solid #000;
+  padding-bottom: 1.5mm;
+}
+.pd-binder {
+  break-inside: avoid;
+  margin-bottom: 5mm;
+}
+.pd-binder-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 4mm;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 12pt;
+  font-weight: 700;
+  margin: 0 0 1.5mm;
+}
+.pd-binder-title span:last-child {
+  font-weight: 400;
+}
+.pd-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: 30mm;
+  gap: 2mm;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pd-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1mm;
+  padding: 2mm 2.5mm;
+  border-radius: 2mm;
+  overflow: hidden;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.pd-slot-missing {
+  border: 1pt dashed #444;
+  background: #fff;
+}
+.pd-slot-owned {
+  border: 1.25pt solid #000;
+  background: #d9d9d9;
+}
+.pd-slot-empty {
+  border: 0.75pt dotted #bbb;
+}
+.pd-slot-num {
+  font-size: 14pt;
+  font-weight: 700;
+}
+.pd-slot-player {
+  font-size: 11pt;
+  overflow-wrap: anywhere;
+}
+.pd-slot-check {
+  position: absolute;
+  right: 2.5mm;
+  top: 1.5mm;
+  font-size: 16pt;
+  font-weight: 700;
+}
+
+@media print {
+  html {
+    font-size: 11pt;
+  }
+  body {
+    background: #fff;
+  }
+  .print-sheet {
+    width: auto !important;
+    min-height: 0 !important;
+    margin: 0;
+    padding: 0;
+    box-shadow: none;
+  }
+  .print-page {
+    break-after: page;
+  }
+  .print-page:last-child {
+    break-after: auto;
+  }
+}

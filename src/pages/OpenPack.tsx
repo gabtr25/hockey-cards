@@ -6,6 +6,8 @@ import { Button, ButtonLink, Card as Panel, EmptyState, PageHeader } from '../co
 import { Icon } from '../components/Icon'
 import { NewDoubleChip } from '../components/cards'
 import { useConfirm, useToast } from '../components/feedback'
+import { useCelebration } from '../components/Celebration'
+import { sectionsCompletedBy } from '../lib/milestones'
 import { matchesQuery, normalizeNumber } from '../lib/cardNumber'
 import { classifyPack, sortCards, toHoldingMap } from '../lib/collection'
 import { formatDate, todayIso } from '../lib/format'
@@ -18,6 +20,7 @@ export function OpenPack() {
   const navigate = useNavigate()
   const toast = useToast()
   const confirm = useConfirm()
+  const { celebrate } = useCelebration()
   const p = t.pack
 
   const base = useRepoQuery(
@@ -110,6 +113,9 @@ export function OpenPack() {
     }
     setSaving(true)
     try {
+      const completed = content
+        ? sectionsCompletedBy(content.sections, content.cards, (id) => map.get(id)?.quantity ?? 0, ids)
+        : []
       const { kinds: k } = await repo.savePack({ setId, date, cardIds: ids, notes: notes.trim() || undefined })
       await repo.setMeta('lastSetId', setId)
       const nNew = k.filter((x) => x === 'new').length
@@ -120,6 +126,7 @@ export function OpenPack() {
       setError(null)
       if (another) inputRef.current?.focus()
       else navigate(`/sets/${setId}`)
+      void celebrate({ completed })
     } finally {
       setSaving(false)
     }

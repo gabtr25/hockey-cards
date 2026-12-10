@@ -78,12 +78,23 @@ export function summarizeSet(set: CardSet, sections: Section[], cards: Card[], m
  * Autographes et pièces de matériel sans cote sont considérés très rares.
  */
 export function oddsRatio(section: Pick<Section, 'odds' | 'kind'>): number {
-  // « 1:8 », « 1 : 24 », « 1:12,000 » (virgule = milliers), « 1:134,280 / 1:154,345 » (on garde la première).
-  const m = section.odds?.replace(/\s/g, '').match(/^1[:/](\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)/)
-  if (m) return Number(m[1].replace(/,/g, ''))
+  const x = parseOdds(section.odds)
+  if (x !== undefined) return x
   if (section.kind === 'autograph' || section.kind === 'memorabilia') return 1000
   if (section.kind === 'base') return 1
   return 2
+}
+
+/**
+ * Le « x » d'une cote imprimée « 1:x », ou undefined si la cote est absente ou illisible.
+ * « 1:8 », « 1 : 24 », « 1:12,000 » (virgule = milliers), « 1:8 (À vérifier) »,
+ * « 1:134,280 / 1:154,345 » (on garde la première).
+ */
+export function parseOdds(odds: string | undefined): number | undefined {
+  const m = odds?.replace(/\s/g, '').match(/^1[:/](\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)/)
+  if (!m) return undefined
+  const x = Number(m[1].replace(/,/g, ''))
+  return x > 0 ? x : undefined
 }
 
 /** Section « rare » (badge doré) : 1:24 ou plus rare, ou autographes / matériel. */

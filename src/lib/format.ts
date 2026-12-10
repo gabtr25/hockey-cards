@@ -55,3 +55,8 @@ export function parseMoney(raw: string): number | undefined | null {
   if (!/^\d+(\.\d{0,2})?$/.test(s)) return null
   return Number(s)
 }
+
+/** « 2,5 » : nombre à une décimale au plus. */
+export function formatDec(n: number, digits = 1): string {
+  return n.toLocaleString(LOCALE, { maximumFractionDigits: digits })
+}

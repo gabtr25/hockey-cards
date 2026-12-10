@@ -5,6 +5,7 @@ import { useRepoQuery } from '../hooks/useRepo'
 import { Button, Card, PageHeader } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { useConfirm, useToast } from '../components/feedback'
+import { useCelebration } from '../components/Celebration'
 import { formatDate, todayIso } from '../lib/format'
 import { initPersistentStorage } from '../lib/storage'
 import { canPromptInstall, isStandalone, onInstallAvailabilityChange, promptInstall } from '../lib/pwa'
@@ -13,6 +14,7 @@ import { t } from '../i18n/fr'
 export function Settings() {
   const confirm = useConfirm()
   const toast = useToast()
+  const { syncSilently } = useCelebration()
   const fileRef = useRef<HTMLInputElement>(null)
   const [importError, setImportError] = useState<string | null>(null)
 
@@ -61,6 +63,8 @@ export function Settings() {
     })
     if (!ok) return
     await repo.replaceAll(res.data)
+    // Les jalons de la sauvegarde ne sont pas « nouveaux » : pas de fête après une restauration.
+    await syncSilently()
     toast(t.settings.imported)
   }
 
@@ -70,6 +74,7 @@ export function Settings() {
     const { buildDemoData } = await import('../data/demo')
     // Bouton de développement : la date du jour sert d'ancrage (les tests utilisent une date fixe).
     await repo.replaceAll(buildDemoData({ anchor: todayIso() }))
+    await syncSilently()
     toast(t.dev.demoLoaded)
   }
 

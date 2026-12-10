@@ -5,7 +5,8 @@
  * - Checklist Insider : https://www.checklistinsider.com/2026-upper-deck-tim-hortons-team-canada-olympic-hockey
  * - Checklist Center : https://www.checklistcenter.com/2025-26-upper-deck-tim-hortons-team-canada-olympic-hockey-card-checklist/
  * Aucune section de cartes de matériel (chandails) dans ce set.
- * Noms recopiés tels que publiés par les deux sources (y compris « Brant Burns », « Matt Duchesne »…).
+ * Les coquilles communes aux deux sources (« Brant Burns », « Matt Duchesne »…) sont corrigées;
+ * l'orthographe publiée reste dans `aliases` pour que la recherche la trouve. « Brandt Clarke » est correct.
  * Les autographes n'ont pas de numéro imprimé : « TCS-1 »… sont des identifiants de l'application,
  * dans l'ordre alphabétique publié.
  */
@@ -58,7 +59,7 @@ export const TIM_HORTONS_2025_26_OLYMPIQUE = buildPreset({
         ['31', 'Mark Scheifele'],
         ['32', 'Sean Monahan'],
         ['33', 'John Tavares'],
-        ['34', 'Morgan Reilly'],
+        ['34', 'Morgan Rielly', undefined, ['Morgan Reilly']],
         ['35', 'Thomas Chabot'],
         ['36', 'Noah Dobson'],
         ['37', 'Brandon Hagel'],
@@ -75,7 +76,7 @@ export const TIM_HORTONS_2025_26_OLYMPIQUE = buildPreset({
         ['48', 'Samuel Montembeault'],
         ['49', 'Cole Perfetti'],
         ['50', 'Cale Makar'],
-        ['51', 'Travis Sanhiem'],
+        ['51', 'Travis Sanheim', undefined, ['Travis Sanhiem']],
         ['52', 'Mark Messier'],
         ['53', 'Wyatt Johnston'],
         ['54', 'Quinton Byfield'],
@@ -115,7 +116,7 @@ export const TIM_HORTONS_2025_26_OLYMPIQUE = buildPreset({
         ['88', 'Sarah Nurse'],
         ['89', 'Natalie Spooner'],
         ['90', 'Emily Clark'],
-        ['91', 'Ann-Renee Desbiens'],
+        ['91', 'Ann-Renée Desbiens', undefined, ['Ann-Renee Desbiens']],
         ['92', 'Renata Fast'],
         ['93', 'Danielle Serdachny'],
         ['94', 'Ella Shelton'],
@@ -139,7 +140,7 @@ export const TIM_HORTONS_2025_26_OLYMPIQUE = buildPreset({
         ['GM-4', 'Joe Sakic'],
         ['GM-5', 'Logan Stankoven'],
         ['GM-6', 'Sidney Crosby'],
-        ['GM-7', 'Brant Burns'],
+        ['GM-7', 'Brent Burns', undefined, ['Brant Burns']],
         ['GM-8', 'Mason McTavish'],
         ['GM-9', 'Martin St.Louis'],
         ['GM-10', 'Josh Morrissey'],
@@ -147,7 +148,7 @@ export const TIM_HORTONS_2025_26_OLYMPIQUE = buildPreset({
         ['GM-12', 'Brandt Clarke'],
         ['GM-13', 'Mario Lemieux'],
         ['GM-14', 'Emily Clark'],
-        ['GM-15', 'Ann-Rene Desbiens'],
+        ['GM-15', 'Ann-Renée Desbiens', undefined, ['Ann-Rene Desbiens']],
       ]),
     },
     {
@@ -165,7 +166,7 @@ export const TIM_HORTONS_2025_26_OLYMPIQUE = buildPreset({
         ['NS-7', 'Dylan Strome'],
         ['NS-8', 'Wayne Gretzky'],
         ['NS-9', 'Kris Letang'],
-        ['NS-10', 'Matthew Barzal'],
+        ['NS-10', 'Mathew Barzal', undefined, ['Matthew Barzal']],
         ['NS-11', 'Logan Thompson'],
         ['NS-12', 'Sam Reinhart'],
         ['NS-13', 'Joe Thornton'],
@@ -208,11 +209,11 @@ export const TIM_HORTONS_2025_26_OLYMPIQUE = buildPreset({
         ['POE-4', 'Claude Giroux'],
         ['POE-5', 'Sidney Crosby'],
         ['POE-6', 'Brayden Point'],
-        ['POE-7', 'Matt Duchesne'],
+        ['POE-7', 'Matt Duchene', undefined, ['Matt Duchesne']],
         ['POE-8', 'Robert Thomas'],
         ['POE-9', 'Travis Konecny'],
         ['POE-10', 'Evan Bouchard'],
-        ['POE-11', 'Brandan Shanahan'],
+        ['POE-11', 'Brendan Shanahan', undefined, ['Brandan Shanahan']],
         ['POE-12', 'Wayne Gretzky'],
         ['POE-13', 'Samuel Montembeault'],
         ['POE-14', 'Blayre Turnbull'],
@@ -264,7 +265,7 @@ export const TIM_HORTONS_2025_26_OLYMPIQUE = buildPreset({
         TEAM,
         (
           [
-            'Ann-Renee Desbiens',
+            'Ann-Renée Desbiens',
             'Anthony Cirelli',
             'Blayre Turnbull',
             'Brianne Jenner',
@@ -295,7 +296,12 @@ export const TIM_HORTONS_2025_26_OLYMPIQUE = buildPreset({
             'Sarah Nurse',
             'Seth Jarvis',
           ] as const
-        ).map((p, i): [string, string, string] => [`TCS-${i + 1}`, p, 'Autographe · sans numéro imprimé']),
+        ).map((p, i): [string, string, string, string[]?] => [
+          `TCS-${i + 1}`,
+          p,
+          'Autographe · sans numéro imprimé',
+          p === 'Ann-Renée Desbiens' ? ['Ann-Renee Desbiens'] : undefined,
+        ]),
       ),
     },
     {

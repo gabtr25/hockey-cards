@@ -6,6 +6,7 @@ import { Button, Card as Panel, PageHeader, Toggle } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { NewDoubleChip } from '../components/cards'
 import { useConfirm, useToast } from '../components/feedback'
+import { useCelebration } from '../components/Celebration'
 import { matchesQuery } from '../lib/cardNumber'
 import { countIds, sortCards, toHoldingMap } from '../lib/collection'
 import { todayIso } from '../lib/format'
@@ -15,6 +16,7 @@ export function TradeForm() {
   const navigate = useNavigate()
   const confirm = useConfirm()
   const toast = useToast()
+  const { celebrate } = useCelebration()
   const x = t.trades
   const data = useRepoQuery(
     async (r) => ({ snap: await r.getSnapshot(), lastSetId: await r.getMeta<string>('lastSetId') }),
@@ -58,6 +60,7 @@ export function TradeForm() {
       await repo.saveTrade({ date, partner: partner.trim() || undefined, gave, got, notes: notes.trim() || undefined })
       toast(x.saved)
       navigate('/echanges')
+      void celebrate()
     } catch (e) {
       if (e instanceof InsufficientQuantityError) setError(x.insufficient)
       else throw e

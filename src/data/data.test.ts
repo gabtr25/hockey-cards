@@ -13,7 +13,7 @@ import {
 } from './repository'
 import { progressOf, toHoldingMap } from '../lib/collection'
 import { PRESET_SETS } from './presets'
-import { buildPreset } from './presets/build'
+import { buildPreset, type PresetSet } from './presets/build'
 
 let n = 0
 let repo: DexieRepository
@@ -331,5 +331,92 @@ describe('sets préchargés', () => {
 
   it('le set de démo n’est pas préchargé', () => {
     expect(buildDemoData({ anchor: DEMO_TEST_ANCHOR }).sets[0].isPreset).toBe(false)
+  })
+})
+
+describe('corrections des sets préchargés (presetPatchVersion)', () => {
+  /** Le set olympique tel qu'inséré avant les corrections : noms publiés, sans orthographes. */
+  const oldOly = (): PresetSet => {
+    const p = PRESET_SETS.find((x) => x.set.id === 'th-2025-26-oly')!
+    const typos: Record<string, string> = {
+      'th-2025-26-oly:34': 'Morgan Reilly',
+      'th-2025-26-oly:GM-7': 'Brant Burns',
+      'th-2025-26-oly:POE-11': 'Brandan Shanahan',
+    }
+    return {
+      ...p,
+      cards: p.cards.map((c) => {
+        const { aliases: _a, ...rest } = c
+        void _a
+        return typos[c.id] ? { ...rest, player: typos[c.id] } : rest
+      }),
+    }
+  }
+  const oldMain = (): PresetSet => {
+    const p = PRESET_SETS.find((x) => x.set.id === 'th-2025-26')!
+    return {
+      ...p,
+      sections: p.sections.map((s) => (s.id === 'th-2025-26:ai' ? { ...s, odds: '1:8' } : s)),
+      cards: p.cards.map((c) =>
+        c.id === 'th-2025-26:AA-4'
+          ? { ...c, team: 'Toronto Maple Leafs' }
+          : c.id === 'th-2025-26:TDP'
+            ? { ...c, details: 'Échange postal · sans numéro imprimé · À vérifier' }
+            : c,
+      ),
+    }
+  }
+
+  it('base déjà insérée : noms, équipe, détails, orthographes et cote corrigés; quantités intactes', async () => {
+    await repo.seedPresetSets([oldMain(), oldOly()])
+    await repo.setQuantity('th-2025-26-oly:34', 2)
+    await repo.setValue('th-2025-26-oly:34', 5)
+    await repo.savePack({ setId: 'th-2025-26', date: '2026-12-01', cardIds: ['th-2025-26:AA-4'] })
+    const before = (await repo.getSnapshot()).holdings
+
+    expect(await repo.applyPresetPatches()).toBeGreaterThanOrEqual(6)
+    const snap = await repo.getSnapshot()
+    const card = (id: string) => snap.cards.find((c) => c.id === id)!
+    expect(card('th-2025-26-oly:34')).toMatchObject({ player: 'Morgan Rielly', aliases: ['Morgan Reilly'] })
+    expect(card('th-2025-26-oly:GM-7').player).toBe('Brent Burns')
+    expect(card('th-2025-26:AA-4').team).toBe('Tampa Bay Lightning')
+    expect(card('th-2025-26:TDP').details).not.toContain('À vérifier')
+    expect(snap.sections.find((s) => s.id === 'th-2025-26:ai')?.odds).toBe('1:8 (À vérifier)')
+    expect(snap.holdings).toEqual(before)
+    expect(await repo.getMeta('presetPatchVersion')).toBe(1)
+  })
+
+  it('appliqué une seule fois par version', async () => {
+    await repo.seedPresetSets([oldMain(), oldOly()])
+    await repo.applyPresetPatches()
+    expect(await repo.applyPresetPatches()).toBe(0)
+    // Une version plus récente recopie à nouveau.
+    expect(await repo.applyPresetPatches(PRESET_SETS, 2)).toBe(0)
+    expect(await repo.getMeta('presetPatchVersion')).toBe(2)
+  })
+
+  it('base neuve : rien à corriger, set archivé ou supprimé ignoré sans erreur', async () => {
+    await repo.seedPresetSets()
+    await repo.deleteSet('th-2025-26-oly')
+    expect(await repo.applyPresetPatches()).toBe(0)
+    expect((await repo.getSnapshot({ includeArchived: true })).sets).toHaveLength(1)
+  })
+
+  it('importer une vieille sauvegarde réapplique les corrections', async () => {
+    await repo.seedPresetSets([oldMain(), oldOly()])
+    const backup = await repo.exportAll()
+    const other = new DexieRepository(new CardsDB(`test-patch-${n++}`))
+    await other.applyPresetPatches()
+    await other.replaceAll(backup)
+    const c = (await other.getSetContent('th-2025-26-oly'))!.cards.find((x) => x.number === '34')!
+    expect(c.player).toBe('Morgan Rielly')
+  })
+
+  it('la recherche trouve l’orthographe publiée', async () => {
+    const { matchesQuery } = await import('../lib/cardNumber')
+    const c = PRESET_SETS[1].cards.find((x) => x.number === 'POE-7')!
+    expect(c.player).toBe('Matt Duchene')
+    expect(matchesQuery(c, 'duchesne')).toBe(true)
+    expect(matchesQuery(c, 'duchene')).toBe(true)
   })
 })

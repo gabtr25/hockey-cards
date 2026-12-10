@@ -112,8 +112,8 @@ const base: CardRow[] = [
   ['63', 'Brad Marchand', FLA],
   ['64', 'Brent Burns', CAR],
   ['65', 'Kris Letang', PIT],
-  // Checklist Insider : « Quinton Dyfield »; Checklist Center : « Quinton Byfield ».
-  ['66', 'Quinton Byfield', LAK, AV],
+  // Checklist Insider imprime « Quinton Dyfield » (coquille); Checklist Center : « Quinton Byfield ».
+  ['66', 'Quinton Byfield', LAK, undefined, ['Quinton Dyfield']],
   ['67', 'David Pastrnak', BOS],
   ['68', 'Jack Hughes', NJD],
   ['69', 'Patrick Kane', DET],
@@ -261,7 +261,7 @@ export const TIM_HORTONS_2025_26 = buildPreset({
       name: 'Above the Ice',
       kind: 'insert',
       // Checklist Insider : 1:8; Checklist Center : 1:18. À vérifier sur l'emballage.
-      odds: '1:8',
+      odds: `1:8 (${AV})`,
       cards: [
         ['AI-1', 'Josh Morrissey', WPG],
         ['AI-2', 'Anders Lee', NYI],
@@ -292,8 +292,8 @@ export const TIM_HORTONS_2025_26 = buildPreset({
         ['AA-1', 'Nick Suzuki', MTL],
         ['AA-2', 'Kirill Kaprizov', MIN],
         ['AA-3', 'Matthew Tkachuk', FLA],
-        // Les deux sources impriment « Toronto Maple Leafs » pour Kucherov.
-        ['AA-4', 'Nikita Kucherov', TOR],
+        // Les deux sources impriment « Toronto Maple Leafs » pour Kucherov (erreur) : corrigé.
+        ['AA-4', 'Nikita Kucherov', TBL],
         ['AA-5', 'Leon Draisaitl', EDM],
         ['AA-6', 'Travis Konecny', PHI],
         ['AA-7', 'Nazem Kadri', CGY],
@@ -371,8 +371,8 @@ export const TIM_HORTONS_2025_26 = buildPreset({
       kind: 'other',
       odds: '1:12,000',
       // Aucun numéro imprimé : « TDP » est un identifiant de l'application.
-      // Checklist Center : « TBA »; Checklist Insider : dévoilé plus tard, Matthew Schaefer.
-      cards: [['TDP', 'Matthew Schaefer', NYI, 'Échange postal · sans numéro imprimé · À vérifier']],
+      // Checklist Center : « TBA »; Checklist Insider : dévoilé plus tard, Matthew Schaefer (confirmé).
+      cards: [['TDP', 'Matthew Schaefer', NYI, 'Échange postal · sans numéro imprimé']],
     },
     {
       slug: 'j',

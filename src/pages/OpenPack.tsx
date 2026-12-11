@@ -145,7 +145,7 @@ export function OpenPack() {
       <PageHeader title={p.title} subtitle={p.subtitle} />
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <Panel>
-          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_13rem]">
+          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_10.5rem]">
             <label>
               <span className="field-label">{p.set}</span>
               <SetSelect sets={base.sets} value={setId} onChange={(next) => changeSet(next)} />

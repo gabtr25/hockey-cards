@@ -182,7 +182,7 @@ function CardPicker({
         {title}
       </h2>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
         <label>
           <span className="field-label">{t.common.set}</span>
           <select className="input" value={setId} onChange={(e) => setSetId(e.target.value)}>

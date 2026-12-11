@@ -85,6 +85,18 @@ input[type='number'] {
   .input {
     @apply min-h-11 w-full rounded-xl border border-line bg-white px-3.5 py-2 text-ink placeholder:text-ink-2/70 focus:border-navy focus:outline-none focus-visible:outline-3 focus-visible:outline-gold disabled:cursor-not-allowed disabled:bg-page disabled:text-ink-2;
   }
+  /* Sans « appearance: none », Safari (WebKit) dessine un petit menu natif et ignore le style de .input.
+     Le chevron reprend --color-ink-2 (#4b5b6b) : une variable CSS ne passe pas dans un SVG en data URI. */
+  select.input {
+    -webkit-appearance: none;
+    appearance: none;
+    padding-right: 2.75rem;
+    text-overflow: ellipsis;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234b5b6b' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 9 7 7 7-7'/%3E%3C/svg%3E");
+    background-position: right 0.85rem center;
+    background-size: 20px;
+    background-repeat: no-repeat;
+  }
 }
 
 @media print {

@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { SetContent } from '../data/repository'
 import { useRepoQuery } from '../hooks/useRepo'
-import { Badge, Card as Panel, Stat } from '../components/ui'
+import { Badge, ButtonLink, Card as Panel, EmptyState, Stat } from '../components/ui'
 import { InfoToggle } from '../components/InfoToggle'
 import { formatOdds, progressOf, toHoldingMap } from '../lib/collection'
 import { insertLuck, LUCKY_RATIO, packStats, remainingPacks, UNLUCKY_RATIO, type Luck } from '../lib/stats'
@@ -27,6 +27,48 @@ export function SetStats({ content }: { content: SetContent }) {
     ? remainingPacks(baseSection, content.cards, (id) => map.get(id)?.quantity ?? 0, packs)
     : undefined
 
+  const doublesStat = (
+    <Stat
+      label={s.doublesOnHand}
+      value={<span className="tabular text-dbl-ink">{formatInt(doubles.doubles)}</span>}
+      hint={s.doublesOnHandHint}
+    />
+  )
+  const remainingPanel = remaining && (
+    <Panel>
+      <div className="flex flex-wrap items-center gap-x-2">
+        <h2 className="text-xl font-bold">{s.remainingTitle}</h2>
+        <InfoToggle label={s.remainingInfoLabel}>{s.remainingInfo}</InfoToggle>
+      </div>
+      <p className="font-display tabular mt-1 text-[2.2rem] leading-tight font-bold text-navy">
+        {s.remainingValue(formatInt(remaining.rounded))}
+      </p>
+      <p className="mt-1 text-ink-2">
+        {s.remainingHint(remaining.missing, baseSection!.name, formatDec(remaining.basePerPack))}
+      </p>
+      <p className="mt-3 font-semibold text-owned">{s.remainingTrades}</p>
+    </Panel>
+  )
+
+  if (ps.packs === 0)
+    return (
+      <div className="flex flex-col gap-6">
+        <EmptyState
+          icon="pack"
+          text={s.noPacks}
+          action={
+            <ButtonLink to={`/paquet?set=${setId}`} variant="cta" size="lg" icon="pack">
+              {t.pack.title}
+            </ButtonLink>
+          }
+        />
+        <div className={`grid gap-6 ${remaining ? 'md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]' : ''}`}>
+          {doublesStat}
+          {remainingPanel}
+        </div>
+      </div>
+    )
+
   return (
     <div className="flex flex-col gap-6">
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -51,30 +93,10 @@ export function SetStats({ content }: { content: SetContent }) {
             ) : undefined
           }
         />
-        <Stat
-          label={s.doublesOnHand}
-          value={<span className="tabular text-dbl-ink">{formatInt(doubles.doubles)}</span>}
-          hint={s.doublesOnHandHint}
-        />
+        {doublesStat}
       </div>
 
-      {ps.packs === 0 && <p className="card p-5 text-ink-2">{s.noPacks}</p>}
-
-      {remaining && (
-        <Panel>
-          <div className="flex flex-wrap items-center gap-x-2">
-            <h2 className="text-xl font-bold">{s.remainingTitle}</h2>
-            <InfoToggle label={s.remainingInfoLabel}>{s.remainingInfo}</InfoToggle>
-          </div>
-          <p className="font-display tabular mt-1 text-[2.2rem] leading-tight font-bold text-navy">
-            {s.remainingValue(formatInt(remaining.rounded))}
-          </p>
-          <p className="mt-1 text-ink-2">
-            {s.remainingHint(remaining.missing, baseSection!.name, formatDec(remaining.basePerPack))}
-          </p>
-          <p className="mt-3 font-semibold text-owned">{s.remainingTrades}</p>
-        </Panel>
-      )}
+      {remainingPanel}
 
       <Panel>
         <div className="flex flex-wrap items-center gap-x-2">

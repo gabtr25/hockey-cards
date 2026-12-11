@@ -102,7 +102,7 @@ export function PageHeader({
         {subtitle && <p className="mt-1 text-ink-2">{subtitle}</p>}
         {extra}
       </div>
-      {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-x-2 gap-y-3">{actions}</div>}
     </header>
   )
 }

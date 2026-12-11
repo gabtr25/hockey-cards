@@ -3,7 +3,7 @@ import { useRepoQuery } from '../hooks/useRepo'
 import { Button, ButtonLink, EmptyState, PageHeader } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { useConfirm, useToast } from '../components/feedback'
-import { formatDate } from '../lib/format'
+import { formatDate, nbSeason } from '../lib/format'
 import { t } from '../i18n/fr'
 
 export function Trades() {
@@ -32,6 +32,7 @@ export function Trades() {
         title={x.title}
         subtitle={x.subtitle}
         actions={
+          data.trades.length > 0 &&
           data.snap.sets.length > 0 && (
             <ButtonLink to="/echanges/nouveau" variant="cta" size="lg" icon="plus">
               {x.newTrade}
@@ -108,7 +109,7 @@ function TradeSide({
               <li key={`${id}-${i}`} className="flex items-baseline gap-3">
                 <span className="font-display tabular w-16 shrink-0 font-bold">{c?.number ?? '?'}</span>
                 <span className="min-w-0 flex-1 truncate">{c ? c.player : t.common.deletedCard}</span>
-                {c && <span className="hidden truncate text-[0.9rem] text-ink-2 sm:block">{setById.get(c.setId)?.name}</span>}
+                {c && <span className="hidden truncate text-[0.9rem] text-ink-2 sm:block">{nbSeason(setById.get(c.setId)?.name ?? '')}</span>}
               </li>
             )
           })}

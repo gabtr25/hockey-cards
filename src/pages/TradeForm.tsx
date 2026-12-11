@@ -9,7 +9,7 @@ import { useConfirm, useToast } from '../components/feedback'
 import { useCelebration } from '../components/Celebration'
 import { matchesQuery } from '../lib/cardNumber'
 import { countIds, sortCards, toHoldingMap } from '../lib/collection'
-import { todayIso } from '../lib/format'
+import { nbSeason, todayIso } from '../lib/format'
 import { t } from '../i18n/fr'
 
 export function TradeForm() {
@@ -188,7 +188,7 @@ function CardPicker({
           <select className="input" value={setId} onChange={(e) => setSetId(e.target.value)}>
             {snap.sets.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name}
+                {nbSeason(s.name)}
               </option>
             ))}
           </select>
@@ -234,7 +234,11 @@ function CardPicker({
         })}
       </ul>
 
-      <h3 className="mt-5 mb-2 font-bold">{selected.length ? x.selected(selected.length) : x.nothingSelected}</h3>
+      {selected.length > 0 ? (
+        <h3 className="mt-5 mb-2 font-bold">{x.selected(selected.length)}</h3>
+      ) : (
+        <p className="mt-5 rounded-2xl border border-dashed border-line px-5 py-8 text-center text-ink-2">{x.nothingSelected}</p>
+      )}
       {selected.length > 0 && (
         <ul className="flex flex-col gap-2">
           {selected.map((id, i) => {

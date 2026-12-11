@@ -1,5 +1,6 @@
 import type { CardSet } from '../data/db'
 import { groupBySeason } from '../lib/seasons'
+import { nbSeason } from '../lib/format'
 import { t } from '../i18n/fr'
 
 /**
@@ -27,17 +28,17 @@ export function SetSelect({
   return (
     <select id={id} aria-label={ariaLabel} className={className} value={value} onChange={(e) => onChange(e.target.value)}>
       {groups.map((g) => (
-        <optgroup key={g.season} label={g.season || t.collections.noSeason}>
+        <optgroup key={g.season} label={nbSeason(g.season) || t.collections.noSeason}>
           {g.sets.map((s) => (
             <option key={s.id} value={s.id}>
-              {s.pinned ? t.setSwitcher.pinnedOption(s.name) : s.name}
+              {s.pinned ? t.setSwitcher.pinnedOption(nbSeason(s.name)) : nbSeason(s.name)}
             </option>
           ))}
         </optgroup>
       ))}
       {current && (
         <optgroup label={t.collections.archivedTitle}>
-          <option value={current.id}>{current.name}</option>
+          <option value={current.id}>{nbSeason(current.name)}</option>
         </optgroup>
       )}
     </select>

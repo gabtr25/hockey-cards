@@ -6,7 +6,7 @@ import { Button } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { PRINT_LAYOUTS, type PrintLayout } from '../components/PrintMenu'
 import { formatOdds, extrasOf, pctOf, progressOf, sortByRarity, sortCards, toHoldingMap, type HoldingMap } from '../lib/collection'
-import { formatDate, formatMoney, formatPct, todayIso } from '../lib/format'
+import { formatDate, formatMoney, formatPct, todayIso, nbSeason } from '../lib/format'
 import { t } from '../i18n/fr'
 
 type Paper = 'letter' | 'a4'
@@ -165,7 +165,7 @@ function DocHeader({ content, sections, doc, map }: { content: SetContent; secti
   const all = sections.length === content.sections.length
   return (
     <header className="pd-header">
-      <h1>{content.set.name}</h1>
+      <h1>{nbSeason(content.set.name)}</h1>
       <p className="pd-doc">{p.layouts[doc]}</p>
       <p>
         {p.sections} : {all ? p.allSections : sections.map((s) => s.name).join(', ')}

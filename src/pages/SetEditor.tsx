@@ -17,6 +17,7 @@ import { useConfirm, useToast } from '../components/feedback'
 import { normalizeNumber } from '../lib/cardNumber'
 import { parseCardList } from '../lib/paste'
 import { formatOdds, sortCards } from '../lib/collection'
+import { nbSeason } from '../lib/format'
 import { t } from '../i18n/fr'
 
 type LocalSection = SectionDraft
@@ -234,7 +235,7 @@ export function SetEditor() {
 
   return (
     <>
-      <PageHeader title={isNew ? e.newTitle : e.editTitle} subtitle={content?.set.name} back={content ? `/sets/${content.set.id}` : '/'} />
+      <PageHeader title={isNew ? e.newTitle : e.editTitle} subtitle={content ? nbSeason(content.set.name) : undefined} back={content ? `/sets/${content.set.id}` : '/'} />
 
       {isPreset && (
         <div className="card mb-5 flex items-start gap-3 border-gold/40 bg-gold-bg p-5 text-gold-ink">

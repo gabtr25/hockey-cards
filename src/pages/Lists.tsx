@@ -4,6 +4,7 @@ import { useRepoQuery } from '../hooks/useRepo'
 import { Badge, Button, EmptyState, PageHeader } from '../components/ui'
 import { SectionMeta } from '../components/cards'
 import { groupBy, sortByRarity, sortCards, toHoldingMap } from '../lib/collection'
+import { nbSeason } from '../lib/format'
 import { t } from '../i18n/fr'
 
 type Tab = 'doubles' | 'manquantes'
@@ -87,7 +88,7 @@ export function Lists() {
               <option value="">{l.allSets}</option>
               {snap.sets.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.name}
+                  {nbSeason(s.name)}
                 </option>
               ))}
             </select>
@@ -108,8 +109,8 @@ export function Lists() {
           {groups.map(({ set, sections }) => (
             <section key={set.id} className="card overflow-hidden">
               <h3 className="border-b border-line bg-navy px-5 py-3 text-[1.25rem] font-bold text-white">
-                {set.name}
-                {set.year && !set.name.includes(set.year) && <span className="font-normal text-on-navy"> · {set.year}</span>}
+                {nbSeason(set.name)}
+                {set.year && !set.name.includes(set.year) && <span className="font-normal text-on-navy"> · {nbSeason(set.year)}</span>}
               </h3>
               {sections.map(({ section, cards }) => (
                 <SectionBlock key={section.id} section={section} cards={cards} qty={qty} tab={tab} />
@@ -130,17 +131,17 @@ function SectionBlock({ section, cards, qty, tab }: { section: Section; cards: C
         <SectionMeta section={section} />
         <span className="ml-auto text-ink-2">{t.common.cards(cards.length)}</span>
       </div>
-      <ul className="grid gap-x-8 md:grid-cols-2">
+      <ul className="grid grid-cols-1 md:grid-cols-2">
         {cards.map((c) => (
-          <li key={c.id} className="flex min-h-12 items-center gap-4 border-b border-line/60 px-5 py-2">
-            <span className="font-display tabular w-20 shrink-0 text-[1.1rem] font-bold">{c.number}</span>
+          <li key={c.id} className="flex min-h-12 items-center gap-4 border-b border-line/60 px-5 py-2 last:border-b-0 md:odd:border-r md:[&:nth-child(odd):nth-last-child(2)]:border-b-0">
+            <span className="font-display tabular min-w-16 shrink-0 whitespace-nowrap text-[1.1rem] font-bold">{c.number}</span>
             <span className="min-w-0 flex-1">
               <span className="block truncate font-semibold">{c.player}</span>
               {(c.team || c.details) && (
                 <span className="block truncate text-[0.9rem] text-ink-2">{[c.team, c.details].filter(Boolean).join(' · ')}</span>
               )}
             </span>
-            {tab === 'doubles' && <Badge tone="double">{t.lists.extras(qty(c.id) - 1)}</Badge>}
+            {tab === 'doubles' && qty(c.id) - 1 >= 2 && <Badge tone="double">{t.lists.extras(qty(c.id) - 1)}</Badge>}
           </li>
         ))}
       </ul>

@@ -78,7 +78,7 @@ export function QtyControl({
         onClick={() => onChange(-1)}
         disabled={quantity <= 0}
         aria-label={t.common.decrease}
-        className="flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-white text-navy hover:border-navy hover:bg-navy-soft disabled:cursor-not-allowed disabled:opacity-35"
+        className="flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-xl border border-line bg-white text-navy hover:border-navy hover:bg-navy-soft disabled:cursor-not-allowed disabled:opacity-35"
       >
         <Icon name="minus" />
       </button>
@@ -93,7 +93,7 @@ export function QtyControl({
         tabIndex={-1}
         onClick={() => onChange(1)}
         aria-label={t.common.increase}
-        className="flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-white text-navy hover:border-navy hover:bg-navy-soft"
+        className="flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-xl border border-line bg-white text-navy hover:border-navy hover:bg-navy-soft"
       >
         <Icon name="plus" />
       </button>

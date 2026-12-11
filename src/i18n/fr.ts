@@ -76,6 +76,7 @@ export const fr = {
     value: 'Valeur entrée',
     noValue: '—',
     open: 'Ouvrir la liste',
+    rareGroup: (owned: number, total: number) => `Rares et autographes : ${owned} / ${total}`,
     sectionLine: (owned: number, total: number) => `${owned} / ${total}`,
     backupReminderTitle: 'Petite sauvegarde ?',
     backupReminderText: (days: number | null) =>

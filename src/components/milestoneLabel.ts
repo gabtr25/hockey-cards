@@ -1,4 +1,5 @@
 import type { Milestone } from '../lib/milestones'
+import { nbSeason } from '../lib/format'
 import { t } from '../i18n/fr'
 
 /** Texte d'un jalon. */
@@ -8,7 +9,7 @@ export function milestoneLabel(m: Milestone): string {
     case 'firstRare':
       return s.firstRare(m.card.player, m.card.number)
     case 'baseComplete':
-      return s.baseComplete(m.set.name)
+      return s.baseComplete(nbSeason(m.set.name))
     case 'packs':
       return s.packs(m.count)
     case 'firstTradeCard':

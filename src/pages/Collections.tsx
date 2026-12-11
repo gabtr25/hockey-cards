@@ -1,14 +1,15 @@
+import { useId, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { repo } from '../data/repository'
 import { useRepoQuery } from '../hooks/useRepo'
 import { Badge, ButtonLink, EmptyState, PageHeader } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { ProgressBar } from '../components/cards'
-import { formatOdds, isRareSection, pctOf, summarizeSet, toHoldingMap, type SetSummary } from '../lib/collection'
-import { daysBetween, formatDate, formatInt, formatMoney, formatPct } from '../lib/format'
+import { formatOdds, isRareSection, pctOf, summarizeSet, toHoldingMap, type SectionProgress, type SetSummary } from '../lib/collection'
+import { daysBetween, formatDate, formatInt, formatMoney, formatPct, nbSeason } from '../lib/format'
 import { packStats, type PackStats } from '../lib/stats'
 import { latestFinds } from '../lib/history'
-import { computeMilestones } from '../lib/milestones'
+import { computeMilestones, isMilestoneRare } from '../lib/milestones'
 import { milestoneLabel } from '../components/milestoneLabel'
 import type { Card, CardSet, Section } from '../data/repository'
 import { FEATURED_PRESET_ID } from '../data/presets'
@@ -37,6 +38,7 @@ export function Collections() {
   const map = toHoldingMap(snap.holdings)
   const summarize = (s: CardSet) => summarizeSet(s, snap.sections, snap.cards, map)
   const layout = collectionsLayout(snap.sets)
+  const milestones = computeMilestones({ ...snap, packs, trades })
   const toggleSeason = (season: string) =>
     void repo.setMeta(
       'openSeasons',
@@ -58,11 +60,10 @@ export function Collections() {
         title={t.collections.title}
         subtitle={t.collections.subtitle}
         actions={
-          snap.sets.length > 0 && (
+          // La carte de bienvenue a déjà ces boutons.
+          snap.sets.length > 0 &&
+          !welcomeSet && (
             <>
-              <ButtonLink to="/sets/nouveau" variant="secondary" size="lg" icon="plus">
-                {t.collections.newSet}
-              </ButtonLink>
               <ButtonLink to="/ajouter" variant="secondary" size="lg" icon="collection">
                 {t.quick.action}
               </ButtonLink>
@@ -95,7 +96,7 @@ export function Collections() {
           <div className="min-w-0 flex-1">
             <p className="font-semibold text-ink-2">{t.welcome.title}</p>
             <h2 className="text-[1.7rem] leading-tight font-bold">{t.welcome.text}</h2>
-            <p className="mt-1 text-ink-2">{t.welcome.hint(welcomeSet.name)}</p>
+            <p className="mt-1 text-ink-2">{t.welcome.hint(nbSeason(welcomeSet.name))}</p>
           </div>
           <div className="flex flex-wrap gap-3">
             <ButtonLink to={`/ajouter?set=${welcomeSet.id}`} variant="cta" size="lg" icon="plus">
@@ -125,7 +126,7 @@ export function Collections() {
             <section aria-labelledby="season-current">
               <h2 id="season-current" className="mb-3 flex items-baseline gap-3 text-[1.35rem] font-bold">
                 {t.collections.currentSeason}{' '}
-                {layout.season && <span className="font-display tabular text-[1.1rem] font-semibold text-ink-2">{layout.season}</span>}
+                {layout.season && <span className="font-display tabular text-[1.1rem] font-semibold text-ink-2">{nbSeason(layout.season)}</span>}
               </h2>
               <div className="grid gap-5 xl:grid-cols-2">
                 {layout.current.map((set) => (
@@ -158,18 +159,28 @@ export function Collections() {
               </div>
             </section>
           )}
+
+          <p className="mt-4">
+            <Link
+              to="/sets/nouveau"
+              className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-navy underline-offset-4 hover:underline"
+            >
+              <Icon name="plus" size={20} />
+              {t.collections.newSet}
+            </Link>
+          </p>
         </>
       )}
 
       {snap.sets.length > 0 && (
-        <div className="mt-8 grid items-start gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className={`mt-8 grid items-start gap-5 ${milestones.length ? 'xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : ''}`}>
           <LatestFinds
             finds={latestFinds(packs, trades, 8)}
             cards={snap.cards}
             sections={snap.sections}
             sets={snap.sets}
           />
-          <Milestones milestones={computeMilestones({ ...snap, packs, trades })} />
+          <Milestones milestones={milestones} />
         </div>
       )}
 
@@ -244,7 +255,7 @@ function LatestFinds({
                   )}
                 </span>
                 <span className="block text-[0.92rem] text-ink-2">
-                  {set?.name}
+                  {set && nbSeason(set.name)}
                   {section && section.kind !== 'base' ? ` · ${section.name}` : ''}
                 </span>
               </span>
@@ -323,7 +334,7 @@ function SeasonBlock({
           className="flex min-h-14 w-full items-center gap-3 px-5 py-3 text-left hover:bg-navy-soft/60"
         >
           <Icon name={open ? 'chevronDown' : 'chevronRight'} size={20} className="shrink-0 text-ink-2" />
-          <span className="font-display tabular text-[1.2rem] font-bold">{group.season || t.collections.noSeason}</span>{' '}
+          <span className="font-display tabular text-[1.2rem] font-bold">{nbSeason(group.season) || t.collections.noSeason}</span>{' '}
           <span className="text-ink-2">{t.collections.seasonCount(group.sets.length)}</span>
         </button>
       </h3>
@@ -347,7 +358,7 @@ function SetRow({ summary, canPin = true }: { summary: SetSummary; canPin?: bool
         to={`/sets/${set.id}`}
         className="min-w-0 truncate font-semibold after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-lg focus-visible:after:ring-3 focus-visible:after:ring-gold"
       >
-        {set.name}
+        {nbSeason(set.name)}
       </Link>
       <span className="hidden md:block">
         <ProgressBar owned={overall.owned} total={overall.total} label={set.name} thin />
@@ -364,83 +375,128 @@ function SetRow({ summary, canPin = true }: { summary: SetSummary; canPin?: bool
   )
 }
 
+/** Sections repliées sous « Rares et autographes » : autographes, matériel et cotes de 1:100 ou plus rares. */
+const isGrouped = (s: SectionProgress) => isMilestoneRare(s.section)
+
+function SectionLines({ sections, id }: { sections: SectionProgress[]; id?: string }) {
+  return (
+    <ul id={id} className="flex flex-col gap-2.5">
+      {sections.map((s) => (
+        <li key={s.section.id} className="grid grid-cols-[minmax(0,1fr)_5rem_3.5rem] items-center gap-3 text-[0.95rem]">
+          {/* Le nom peut être coupé, jamais la cote. */}
+          <span className="flex min-w-0 text-ink">
+            <span className="truncate" title={s.section.name}>
+              {s.section.name}
+            </span>
+            {s.section.odds && <span className="shrink-0 whitespace-pre text-ink-2"> · {formatOdds(s.section.odds)}</span>}
+          </span>
+          <ProgressBar owned={s.owned} total={s.total} label={s.section.name} thin />
+          <span className="tabular text-right whitespace-nowrap text-ink-2">{t.collections.sectionLine(s.owned, s.total)}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** « Rares et autographes : X / Y » : une seule ligne, qu'on ouvre pour voir les sections. */
+function RareGroup({ sections }: { sections: SectionProgress[] }) {
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  const owned = sections.reduce((n, s) => n + s.owned, 0)
+  const total = sections.reduce((n, s) => n + s.total, 0)
+  const label = t.collections.rareGroup(owned, total)
+  return (
+    <div className="relative z-10">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((o) => !o)}
+        className="-mx-2 grid min-h-11 w-[calc(100%+1rem)] grid-cols-[auto_minmax(2rem,1fr)_auto] items-center gap-3 rounded-lg px-2 text-left text-[0.95rem] hover:bg-navy-soft/60"
+      >
+        <span className="tabular font-semibold text-ink">{label}</span>
+        <ProgressBar owned={owned} total={total} label={label} thin />
+        <Icon name={open ? 'chevronUp' : 'chevronDown'} size={20} className="justify-self-end text-ink-2" />
+      </button>
+      <div id={id} hidden={!open} className="mt-1.5">
+        {open && <SectionLines sections={sections} />}
+      </div>
+    </div>
+  )
+}
+
 function SetCard({ summary, stats, pinnedOtherSeason = false }: { summary: SetSummary; stats: PackStats; pinnedOtherSeason?: boolean }) {
   const { set, overall, sections, base } = summary
   const pct = pctOf(overall)
+  const listed = sections.filter((s) => s !== base && !isGrouped(s))
+  const rare = sections.filter((s) => s !== base && isGrouped(s))
   return (
-    <div className="relative">
+    // Le lien du titre couvre toute la carte; l'étoile et le groupe « rares » restent de vrais boutons au-dessus.
+    <div className="card group relative flex h-full flex-col gap-5 p-6 transition-[border-color,box-shadow] hover:border-navy/50 hover:shadow-md">
       <PinButton set={set} className="absolute top-4 right-4 z-10" />
-      <Link
-        to={`/sets/${set.id}`}
-        className="card group flex h-full flex-col gap-5 p-6 transition-[border-color,box-shadow] hover:border-navy/50 hover:shadow-md"
-      >
-        <div className="flex items-start justify-between gap-4 pr-12">
-          <div className="min-w-0">
-            <h2 className="text-[1.5rem] leading-tight font-bold">{set.name}</h2>
-            <p className="mt-0.5 text-ink-2">{[set.brand, set.year].filter(Boolean).join(' · ')}</p>
-            {pinnedOtherSeason && (
-              <div className="mt-2">
-                <Badge tone="gold">
-                  <Icon name="star" size={14} className="mr-1" fill="currentColor" />
-                  {t.collections.pinned}
-                </Badge>
-              </div>
-            )}
-          </div>
-          <div className="shrink-0 text-right">
-            <div className="font-display tabular text-[2.4rem] leading-none font-bold text-navy">{formatPct(pct)}</div>
-            <div className="text-sm text-ink-2">{t.collections.overall}</div>
-          </div>
-        </div>
-
-        {base && (
-          <div>
-            <p className="font-display tabular mb-2 text-[1.15rem] font-semibold">
-              {t.collections.baseProgress(base.section.name, base.owned, base.total)}
-            </p>
-            <ProgressBar owned={base.owned} total={base.total} label={base.section.name} />
-          </div>
-        )}
-
-        {sections.filter((s) => s !== base).length > 0 && (
-          <ul className="flex flex-col gap-2.5">
-            {sections
-              .filter((s) => s !== base)
-              .map((s) => (
-                <li key={s.section.id} className="grid grid-cols-[minmax(0,1fr)_7rem_4.5rem] items-center gap-3 text-[0.95rem]">
-                  <span className="truncate text-ink">
-                    {s.section.name}
-                    {s.section.odds && <span className="text-ink-2"> · {formatOdds(s.section.odds)}</span>}
-                  </span>
-                  <ProgressBar owned={s.owned} total={s.total} label={s.section.name} thin />
-                  <span className="tabular text-right text-ink-2">{t.collections.sectionLine(s.owned, s.total)}</span>
-                </li>
-              ))}
-          </ul>
-        )}
-
-        <div className="mt-auto flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line pt-4">
-          <span>
-            <span className="text-ink-2">{t.collections.doubles} : </span>
-            <span className="font-display tabular font-bold text-dbl-ink">{formatInt(overall.doubles)}</span>
-          </span>
-          {stats.packs > 0 && (
-            <span className="text-ink-2">
-              {t.stats.summaryPacks(stats.packs)} · {t.stats.summaryNew(formatPct(stats.pctNew))}
-            </span>
+      <div className="flex items-start justify-between gap-4 pr-12">
+        <div className="min-w-0">
+          <h2 className="text-[1.5rem] leading-tight font-bold">
+            <Link
+              to={`/sets/${set.id}`}
+              className="after:absolute after:inset-0 after:rounded-[16px] after:content-[''] focus-visible:outline-none focus-visible:after:ring-3 focus-visible:after:ring-gold"
+            >
+              {nbSeason(set.name)}
+            </Link>
+          </h2>
+          <p className="mt-0.5 text-ink-2">{nbSeason([set.brand, set.year].filter(Boolean).join(' · '))}</p>
+          {pinnedOtherSeason && (
+            <div className="mt-2">
+              <Badge tone="gold">
+                <Icon name="star" size={14} className="mr-1" fill="currentColor" />
+                {t.collections.pinned}
+              </Badge>
+            </div>
           )}
-          <span>
-            <span className="text-ink-2">{t.collections.value} : </span>
-            <span className="font-display tabular font-bold">
-              {overall.value > 0 ? formatMoney(overall.value) : t.collections.noValue}
-            </span>
-          </span>
-          <span className="ml-auto inline-flex items-center gap-1 font-semibold text-navy group-hover:underline">
-            {t.collections.open}
-            <Icon name="chevronRight" size={20} />
-          </span>
         </div>
-      </Link>
+        <div className="shrink-0 text-right">
+          <div className="font-display tabular text-[2.4rem] leading-none font-bold text-navy">{formatPct(pct)}</div>
+          <div className="text-sm text-ink-2">{t.collections.overall}</div>
+        </div>
+      </div>
+
+      {base && (
+        <div>
+          <p className="font-display tabular mb-2 text-[1.15rem] font-semibold">
+            {t.collections.baseProgress(base.section.name, base.owned, base.total)}
+          </p>
+          <ProgressBar owned={base.owned} total={base.total} label={base.section.name} />
+        </div>
+      )}
+
+      {(listed.length > 0 || rare.length > 0) && (
+        <div className="flex flex-col gap-2.5">
+          {listed.length > 0 && <SectionLines sections={listed} />}
+          {rare.length > 0 && <RareGroup sections={rare} />}
+        </div>
+      )}
+
+      <div className="mt-auto flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line pt-4">
+        <span>
+          <span className="text-ink-2">{t.collections.doubles} : </span>
+          <span className="font-display tabular font-bold text-dbl-ink">{formatInt(overall.doubles)}</span>
+        </span>
+        {stats.packs > 0 && (
+          <span className="text-ink-2">
+            {t.stats.summaryPacks(stats.packs)} · {t.stats.summaryNew(formatPct(stats.pctNew))}
+          </span>
+        )}
+        <span>
+          <span className="text-ink-2">{t.collections.value} : </span>
+          <span className="font-display tabular font-bold">
+            {overall.value > 0 ? formatMoney(overall.value) : t.collections.noValue}
+          </span>
+        </span>
+        <span className="ml-auto inline-flex items-center gap-1 font-semibold text-navy group-hover:underline">
+          {t.collections.open}
+          <Icon name="chevronRight" size={20} />
+        </span>
+      </div>
     </div>
   )
 }

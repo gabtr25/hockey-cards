@@ -53,26 +53,26 @@ export function Layout() {
   return (
     <div className="min-h-dvh md:flex">
       {/* Barre latérale — ordinateur / tablette */}
-      <aside className="sticky top-0 hidden h-dvh w-[250px] shrink-0 flex-col bg-navy text-white md:flex">
+      <aside className="sticky top-0 hidden h-dvh w-[272px] shrink-0 flex-col bg-navy text-white md:flex">
         <div className="flex items-center gap-3 px-6 pt-7 pb-8">
           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-white">
             <Icon name="collection" size={24} />
           </div>
           <div className="font-display text-[1.2rem] leading-tight font-bold">{t.app.name}</div>
         </div>
-        <nav aria-label={t.nav.mainMenu} className="flex flex-col gap-1 px-3">
+        <nav aria-label={t.nav.mainMenu} className="flex flex-col gap-1 px-2">
           {items.map((it) => (
             <NavLink
               key={it.to}
               to={it.to}
               end={it.to === '/'}
               className={({ isActive }) =>
-                `flex min-h-12 items-center gap-3 rounded-xl px-4 font-semibold transition-colors ${
+                `flex min-h-12 items-center gap-2 rounded-xl px-2.5 font-semibold whitespace-nowrap transition-colors ${
                   isActive ? 'bg-white text-navy' : 'text-on-navy hover:bg-white/10 hover:text-white'
                 }`
               }
             >
-              <Icon name={it.icon} />
+              <Icon name={it.icon} className="shrink-0" />
               {it.label}
             </NavLink>
           ))}

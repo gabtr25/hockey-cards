@@ -7,7 +7,7 @@ import { Icon } from '../components/Icon'
 import { ProgressBar, QtyControl, SectionMeta, StatusChip } from '../components/cards'
 import { fold, matchesQuery, normalizeNumber } from '../lib/cardNumber'
 import { pctOf, progressOf, sortCards, summarizeSet, toHoldingMap } from '../lib/collection'
-import { formatInt, formatMoney, formatPct, moneyInput, parseMoney } from '../lib/format'
+import { formatInt, formatMoney, formatPct, moneyInput, nbSeason, parseMoney } from '../lib/format'
 import { t } from '../i18n/fr'
 import { SetStats } from './SetStats'
 import { PrintMenu } from '../components/PrintMenu'
@@ -15,6 +15,10 @@ import { SetSelect } from '../components/SetSelect'
 
 type Filter = 'all' | 'missing' | 'owned' | 'doubles'
 type Sort = 'number' | 'player'
+
+/** Colonnes de la liste (xl+), partagées par l'en-tête et les lignes pour rester alignées. */
+const ROW_GRID =
+  'xl:grid xl:grid-cols-[5.5rem_minmax(0,1fr)_7rem_7.25rem_7.5rem_6rem_2.25rem] xl:gap-x-3 min-[90rem]:grid-cols-[5.5rem_minmax(0,1fr)_10rem_8rem_8.5rem_7.5rem_2.25rem]'
 
 const JUMP_RESET_MS = 1400
 
@@ -178,8 +182,8 @@ export function Checklist() {
   return (
     <>
       <PageHeader
-        title={content.set.name}
-        subtitle={[content.set.brand, content.set.year].filter(Boolean).join(' · ')}
+        title={nbSeason(content.set.name)}
+        subtitle={nbSeason([content.set.brand, content.set.year].filter(Boolean).join(' · '))}
         back="/"
         extra={
           allSets && allSets.filter((s) => !s.archived).length > 1 ? (
@@ -197,7 +201,7 @@ export function Checklist() {
         }
         actions={
           <>
-            <ButtonLink to={`/sets/${id}/modifier`} variant="secondary" size="lg" icon="edit">
+            <ButtonLink to={`/sets/${id}/modifier`} variant="secondary" icon="edit">
               {c.editSet}
             </ButtonLink>
             <PrintMenu setId={id} />
@@ -259,26 +263,26 @@ export function Checklist() {
       </div>
 
       {/* Barre de filtres */}
-      <div className="sticky top-0 z-20 -mx-4 mb-4 flex flex-wrap items-end gap-3 border-b border-line bg-page/95 px-4 py-3 backdrop-blur md:-mx-2 md:px-2">
-        <fieldset>
+      <div className="sticky top-0 z-20 -mx-4 mb-4 flex flex-wrap items-center gap-3 border-b border-line bg-page/95 px-4 py-3 backdrop-blur md:-mx-2 md:px-2 xl:flex-nowrap xl:gap-2">
+        <fieldset className="xl:shrink-0">
           <legend className="sr-only">{c.filterLabel}</legend>
-          <div className="inline-flex flex-wrap gap-1 rounded-2xl border border-line bg-white p-1">
+          <div className="inline-flex flex-wrap gap-1 rounded-2xl border border-line bg-white p-1 xl:flex-nowrap">
             {(['all', 'missing', 'owned', 'doubles'] as Filter[]).map((f) => (
               <label
                 key={f}
-                className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-4 font-semibold transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-gold ${
+                className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-4 font-semibold transition-colors xl:gap-1.5 xl:px-2 xl:text-[0.95rem] min-[90rem]:px-2.5 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-gold ${
                   filter === f ? 'bg-navy text-white' : 'text-ink-2 hover:bg-page'
                 }`}
               >
                 <input type="radio" name="filter" className="sr-only" checked={filter === f} onChange={() => setFilter(f)} />
                 {c.filters[f]}
-                <span className={`tabular text-[0.85rem] ${filter === f ? 'text-white/80' : 'text-ink-2/80'}`}>{counts[f]}</span>
+                <span className={`tabular text-[0.85rem] xl:hidden min-[90rem]:inline ${filter === f ? 'text-white/80' : 'text-ink-2/80'}`}>{counts[f]}</span>
               </label>
             ))}
           </div>
         </fieldset>
 
-        <label className="relative min-w-[16rem] flex-1">
+        <label className="relative min-w-[12rem] flex-1">
           <span className="sr-only">{c.searchLabel}</span>
           <Icon name="search" className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-2" />
           <input
@@ -290,8 +294,8 @@ export function Checklist() {
           />
         </label>
 
-        <label className="flex items-center gap-2">
-          <span className="font-semibold text-ink-2">{c.sortLabel}</span>
+        <label className="ml-auto flex items-center gap-2 xl:shrink-0">
+          <span className="font-semibold whitespace-nowrap text-ink-2 xl:sr-only min-[100rem]:not-sr-only">{c.sortLabel}</span>
           <select className="input w-auto" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
             <option value="number">{c.sortNumber}</option>
             <option value="player">{c.sortPlayer}</option>
@@ -300,6 +304,7 @@ export function Checklist() {
 
         <Button
           variant="ghost"
+          className="whitespace-nowrap xl:shrink-0 xl:px-2"
           icon={collapsed.size ? 'chevronDown' : 'chevronUp'}
           onClick={() => setCollapsed(collapsed.size ? new Set() : new Set(content.sections.map((s) => s.id)))}
         >
@@ -417,7 +422,7 @@ function SectionGroup({
       </h2>
       {!collapsed && (
         <div id={panelId}>
-          <div className="hidden grid-cols-[5.5rem_minmax(0,1fr)_10rem_8.5rem_9.5rem_8rem_3rem] items-center gap-3 border-y border-line bg-page/60 px-5 py-2 text-[0.85rem] font-semibold text-ink-2 xl:grid">
+          <div className={`hidden items-center border-y border-l-3 border-y-line border-l-transparent bg-page/60 px-5 py-2 text-[0.85rem] font-semibold text-ink-2 ${ROW_GRID}`}>
             <span>{t.checklist.colNumber}</span>
             <span>{t.checklist.colPlayer}</span>
             <span>{t.checklist.colTeam}</span>
@@ -456,13 +461,15 @@ function CardRow({
       tabIndex={0}
       onKeyDown={onKeyDown}
       aria-label={`${card.number} ${card.player}. ${c.qtyLabel(card.number, q)}`}
-      className={`border-b border-line/70 px-5 py-2.5 last:border-b-0 focus:outline-none focus-visible:bg-gold-bg/50 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-gold`}
+      className={`group border-b border-l-3 border-b-line/70 px-5 py-1.5 last:border-b-0 ${
+        q >= 2 ? 'border-l-dbl' : q === 1 ? 'border-l-owned' : 'border-l-transparent'
+      } focus:outline-none focus-visible:bg-gold-bg/50 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-gold`}
     >
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 xl:grid xl:grid-cols-[5.5rem_minmax(0,1fr)_10rem_8.5rem_9.5rem_8rem_3rem]">
-        <span className={`font-display tabular w-20 text-[1.15rem] font-bold xl:w-auto ${q ? 'text-ink' : 'text-ink-2'}`}>
+      <div className={`flex flex-wrap items-center gap-x-3 gap-y-2 ${ROW_GRID}`}>
+        <span className={`font-display tabular w-20 whitespace-nowrap text-[1.15rem] font-bold xl:w-auto ${q ? 'text-ink' : 'text-ink-2'}`}>
           {card.number}
         </span>
-        <span className="min-w-[10rem] flex-1 xl:min-w-0 xl:flex-none">
+        <span className="min-w-[10rem] flex-1 xl:min-w-0 xl:flex-none xl:leading-tight">
           <span className={`block truncate font-semibold ${q ? 'text-ink' : 'text-ink-2'}`}>{card.player}</span>
           {card.team && <span className="block truncate text-[0.9rem] text-ink-2 xl:hidden">{card.team}</span>}
           {(card.details || holding?.note) && (
@@ -487,7 +494,7 @@ function CardRow({
           aria-expanded={noteOpen}
           aria-label={holding?.note ? c.noteEdit(card.number) : c.noteAdd(card.number)}
           title={holding?.note ? c.noteEdit(card.number) : c.noteAdd(card.number)}
-          className={`flex h-11 w-11 items-center justify-center rounded-xl border ${
+          className={`flex h-11 w-11 items-center justify-center rounded-xl border md:h-9 md:w-9 ${
             holding?.note ? 'border-navy/30 bg-navy-soft text-navy' : 'border-transparent text-ink-2 hover:bg-page'
           }`}
         >
@@ -521,7 +528,7 @@ function ValueInput({ cardId, number, value }: { cardId: string; number: string;
   }
 
   return (
-    <span className="relative inline-block w-28">
+    <span className="relative inline-block w-28 xl:w-full">
       <input
         type="text"
         inputMode="decimal"
@@ -545,9 +552,15 @@ function ValueInput({ cardId, number, value }: { cardId: string; number: string;
             ;(e.target as HTMLInputElement).blur()
           }
         }}
-        className={`input tabular pr-7 text-right ${error ? 'border-danger bg-danger-bg' : ''}`}
+        className={`input tabular pr-7 text-right md:min-h-9 md:py-1 ${
+          error
+            ? 'border-danger bg-danger-bg'
+            : 'border-transparent bg-transparent group-hover:border-line focus:border-navy focus:bg-white'
+        }`}
       />
-      <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-ink-2">$</span>
+      {(text !== '' || editing) && (
+        <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-ink-2">$</span>
+      )}
     </span>
   )
 }

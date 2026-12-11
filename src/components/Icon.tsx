@@ -11,9 +11,9 @@ const paths = {
   ),
   pack: (
     <>
-      <path d="M6 3h12l-1 3H7L6 3Z" />
-      <path d="M7 6v15h10V6" />
-      <path d="M10 11h4M10 15h4" />
+      <path d="M4 3h16l-1.5 3h-13L4 3Z" />
+      <path d="M5.5 6v15h13V6" />
+      <path d="M9.5 11h5M9.5 15h5" />
     </>
   ),
   chart: <path d="M4 20V11M10 20V5M16 20v-6M3 20h18" />,
@@ -23,12 +23,12 @@ const paths = {
       <path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6" />
     </>
   ),
-  list: <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />,
+  list: <path d="M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01" />,
   trade: <path d="M4 8h14l-4-4M20 16H6l4 4" />,
   settings: (
     <>
       <circle cx="12" cy="12" r="3" />
-      <path d="M12 2v3m0 14v3M4.9 4.9 7 7m10 10 2.1 2.1M2 12h3m14 0h3M4.9 19.1 7 17M17 7l2.1-2.1" />
+      <path d="M12 3v2.5m0 13V21M5.6 5.6l1.8 1.8m9.2 9.2 1.8 1.8M3 12h2.5m13 0H21M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" />
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,

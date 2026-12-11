@@ -185,10 +185,10 @@ export function QuickEntry() {
           </div>
 
           {/* Dernier ajout, en gros */}
-          <div aria-live="polite" className="mt-5 min-h-[5.5rem]">
+          <div aria-live="polite">
             {last && lastCard ? (
               <div
-                className={`flex flex-wrap items-center gap-4 rounded-2xl border px-5 py-4 ${
+                className={`mt-5 flex flex-wrap items-center gap-4 rounded-2xl border px-5 py-4 ${
                   entryKind(last.quantity) === 'new' ? 'border-owned/30 bg-owned-bg' : 'border-dbl/30 bg-dbl-bg'
                 }`}
               >
@@ -200,7 +200,7 @@ export function QuickEntry() {
                 <KindChip quantity={last.quantity} />
               </div>
             ) : status ? (
-              <p className="rounded-2xl border border-line px-5 py-4 text-ink-2">{status}</p>
+              <p className="mt-5 rounded-2xl border border-line px-5 py-4 text-ink-2">{status}</p>
             ) : null}
             {last && status && <p className="mt-2 text-ink-2">{status}</p>}
           </div>

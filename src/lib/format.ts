@@ -60,3 +60,11 @@ export function parseMoney(raw: string): number | undefined | null {
 export function formatDec(n: number, digits = 1): string {
   return n.toLocaleString(LOCALE, { maximumFractionDigits: digits })
 }
+
+/**
+ * Saison affichée sans coupure de ligne : « 2025-26 » avec un trait d'union insécable (U+2011).
+ * Affichage seulement : les données gardent le trait d'union ordinaire.
+ */
+export function nbSeason(text: string): string {
+  return text.replace(/\b(\d{4})-(\d{2}(?:\d{2})?)\b(?!-)/g, '$1\u2011$2')
+}

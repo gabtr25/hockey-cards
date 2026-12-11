@@ -30,7 +30,7 @@ export function PrintMenu({ setId }: { setId: string }) {
 
   return (
     <div ref={ref} className="relative">
-      <Button variant="secondary" size="lg" icon="print" aria-expanded={open} aria-controls="print-menu" onClick={() => setOpen((o) => !o)}>
+      <Button variant="secondary" icon="print" aria-expanded={open} aria-controls="print-menu" onClick={() => setOpen((o) => !o)}>
         {t.print.menu}
         <Icon name="chevronDown" size={20} />
       </Button>

@@ -5,7 +5,13 @@ import { useRepoQuery } from '../hooks/useRepo'
 import { Button } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { PRINT_LAYOUTS, type PrintLayout } from '../components/PrintMenu'
-import { formatOdds, extrasOf, pctOf, progressOf, sortByRarity, sortCards, toHoldingMap, type HoldingMap } from '../lib/collection'
+import {
+  DEFAULT_MISSING_SCOPE,
+  inMissingScope,
+  MISSING_SCOPES,
+  parseMissingScope,
+  type MissingScope,
+  formatOdds, extrasOf, pctOf, progressOf, sortByRarity, sortCards, toHoldingMap, type HoldingMap } from '../lib/collection'
 import { formatDate, formatMoney, formatPct, todayIso, nbSeason } from '../lib/format'
 import { t } from '../i18n/fr'
 
@@ -25,6 +31,8 @@ export function PrintPreview() {
     ? (params.get('doc') as PrintLayout)
     : 'checklist'
   const paper: Paper = params.get('papier') === 'a4' ? 'a4' : 'letter'
+  // Même portée que l'onglet « Mes manquantes »; les autres documents montrent toutes les sections.
+  const scope: MissingScope = doc === 'missing' ? parseMissingScope(params.get('portee')) : 'tout'
   const sectionParam = params.get('sections')
 
   const update = (patch: Record<string, string | null>) => {
@@ -36,12 +44,12 @@ export function PrintPreview() {
     setParams(next, { replace: true })
   }
 
+  const available = useMemo(() => content?.sections.filter((s) => inMissingScope(s, scope)) ?? [], [content, scope])
   const selected = useMemo(() => {
-    if (!content) return []
-    if (sectionParam === null) return content.sections
+    if (sectionParam === null) return available
     const ids = new Set(sectionParam.split(',').filter(Boolean))
-    return content.sections.filter((s) => ids.has(s.id))
-  }, [content, sectionParam])
+    return available.filter((s) => ids.has(s.id))
+  }, [available, sectionParam])
 
   useEffect(() => {
     if (content) document.title = `${content.set.name} · ${p.layouts[doc]}`
@@ -57,8 +65,8 @@ export function PrintPreview() {
     const cur = new Set(selected.map((s) => s.id))
     if (cur.has(sid)) cur.delete(sid)
     else cur.add(sid)
-    const all = content.sections.every((s) => cur.has(s.id))
-    update({ sections: all ? null : content.sections.filter((s) => cur.has(s.id)).map((s) => s.id).join(',') })
+    const all = available.every((s) => cur.has(s.id))
+    update({ sections: all ? null : available.filter((s) => cur.has(s.id)).map((s) => s.id).join(',') })
   }
 
   return (
@@ -92,6 +100,23 @@ export function PrintPreview() {
                 ))}
               </select>
             </label>
+            {doc === 'missing' && (
+              <label>
+                <span className="field-label">{p.scope}</span>
+                <select
+                  className="input w-auto"
+                  value={scope}
+                  // Autre portée, autres sections : on repart avec toutes les sections de la portée.
+                  onChange={(e) => update({ portee: e.target.value === DEFAULT_MISSING_SCOPE ? null : e.target.value, sections: null })}
+                >
+                  {MISSING_SCOPES.map((s) => (
+                    <option key={s} value={s}>
+                      {t.lists.scopes[s]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label>
               <span className="field-label">{p.paper}</span>
               <select className="input w-auto" value={paper} onChange={(e) => update({ papier: e.target.value === 'a4' ? 'a4' : null })}>
@@ -106,12 +131,12 @@ export function PrintPreview() {
                   <input
                     type="checkbox"
                     className="h-5 w-5 accent-navy"
-                    checked={selected.length === content.sections.length}
+                    checked={selected.length === available.length}
                     onChange={(e) => update({ sections: e.target.checked ? null : '' })}
                   />
                   {p.allSections}
                 </label>
-                {content.sections.map((s) => (
+                {available.map((s) => (
                   <label
                     key={s.id}
                     className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-line px-3 has-[:checked]:border-navy has-[:checked]:bg-navy-soft"
@@ -137,16 +162,25 @@ export function PrintPreview() {
       </div>
 
       <div className="px-4 py-8 print:p-0">
-        {selected.length > 0 && <PrintDocument content={content} sections={selected} doc={doc} paper={paper} />}
+        {selected.length > 0 && <PrintDocument content={content} sections={selected} allSections={selected.length === available.length} doc={doc} scope={scope} paper={paper} />}
       </div>
     </div>
   )
 }
 
-function PrintDocument({ content, sections, doc, paper }: { content: SetContent; sections: Section[]; doc: PrintLayout; paper: Paper }) {
+interface DocProps {
+  content: SetContent
+  sections: Section[]
+  /** Toutes les sections proposées sont choisies. */
+  allSections: boolean
+  doc: PrintLayout
+  scope: MissingScope
+}
+
+function PrintDocument({ content, sections, allSections, doc, scope, paper }: DocProps & { paper: Paper }) {
   const map = toHoldingMap(content.holdings)
   const cardsOf = (s: Section) => sortCards(content.cards.filter((c) => c.sectionId === s.id))
-  const header = <DocHeader content={content} sections={sections} doc={doc} map={map} />
+  const header = <DocHeader content={content} sections={sections} allSections={allSections} doc={doc} scope={scope} map={map} />
 
   return (
     <article className={`print-sheet print-doc paper-${paper}`}>
@@ -158,17 +192,16 @@ function PrintDocument({ content, sections, doc, paper }: { content: SetContent;
   )
 }
 
-function DocHeader({ content, sections, doc, map }: { content: SetContent; sections: Section[]; doc: PrintLayout; map: HoldingMap }) {
+function DocHeader({ content, sections, allSections, doc, scope, map }: DocProps & { map: HoldingMap }) {
   const p = t.print
   const ids = new Set(sections.map((s) => s.id))
   const prog = progressOf(content.cards.filter((c) => ids.has(c.sectionId)), map)
-  const all = sections.length === content.sections.length
   return (
     <header className="pd-header">
       <h1>{nbSeason(content.set.name)}</h1>
-      <p className="pd-doc">{p.layouts[doc]}</p>
+      <p className="pd-doc">{doc === 'missing' ? t.lists.scopeTitles[scope] : p.layouts[doc]}</p>
       <p>
-        {p.sections} : {all ? p.allSections : sections.map((s) => s.name).join(', ')}
+        {p.sections} : {allSections ? p.allSections : sections.map((s) => s.name).join(', ')}
       </p>
       <p>
         {p.printedOn(formatDate(todayIso()))} · {p.progress(prog.owned, prog.total, formatPct(pctOf(prog)))}

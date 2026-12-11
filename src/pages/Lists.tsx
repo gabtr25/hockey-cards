@@ -1,9 +1,20 @@
 import { useSearchParams } from 'react-router'
 import type { Card, Section } from '../data/repository'
 import { useRepoQuery } from '../hooks/useRepo'
-import { Badge, Button, EmptyState, PageHeader } from '../components/ui'
+import { Badge, Button, EmptyState, PageHeader, Segmented } from '../components/ui'
 import { SectionMeta } from '../components/cards'
-import { groupBy, sortByRarity, sortCards, toHoldingMap } from '../lib/collection'
+import {
+  DEFAULT_MISSING_SCOPE,
+  groupBy,
+  hasRareOdds,
+  inMissingScope,
+  MISSING_SCOPES,
+  parseMissingScope,
+  sortByRarity,
+  sortCards,
+  toHoldingMap,
+  type MissingScope,
+} from '../lib/collection'
 import { nbSeason } from '../lib/format'
 import { t } from '../i18n/fr'
 
@@ -12,6 +23,8 @@ type Tab = 'doubles' | 'manquantes'
 export function Lists() {
   const [params, setParams] = useSearchParams()
   const tab: Tab = params.get('onglet') === 'manquantes' ? 'manquantes' : 'doubles'
+  // Les doubles sont toujours toutes montrées.
+  const scope: MissingScope = tab === 'manquantes' ? parseMissingScope(params.get('portee')) : 'tout'
   const setFilter = params.get('set') ?? ''
   const snap = useRepoQuery((r) => r.getSnapshot(), [])
   const l = t.lists
@@ -24,6 +37,8 @@ export function Lists() {
     }
     setParams(next, { replace: true })
   }
+
+  const setScope = (s: MissingScope) => update({ portee: s === DEFAULT_MISSING_SCOPE ? '' : s })
 
   if (!snap) return <p className="text-ink-2">{t.common.loading}</p>
 
@@ -45,11 +60,20 @@ export function Lists() {
           ),
         }))
         .filter((g) => g.cards.length > 0)
-      return { set, sections }
+      const hidden = sections.filter((g) => !inMissingScope(g.section, scope))
+      const hiddenRare = hidden.filter((g) => hasRareOdds(g.section)).reduce((n, g) => n + g.cards.length, 0)
+      return { set, sections: sections.filter((g) => inMissingScope(g.section, scope)), hiddenRare }
     })
-    .filter((g) => g.sections.length > 0)
+    // Un set dont il ne manque que des rares reste affiché, avec sa ligne « non affichées ».
+    .filter((g) => g.sections.length > 0 || g.hiddenRare > 0)
 
   const allCards = groups.flatMap((g) => g.sections.flatMap((s) => s.cards))
+  const hiddenRare = groups.reduce((n, g) => n + g.hiddenRare, 0)
+  // Rien à montrer dans cette portée, mais il manque des cartes ailleurs : ne pas dire « sets complets ».
+  const missingElsewhere =
+    tab === 'manquantes' &&
+    scope !== 'tout' &&
+    snap.cards.some((c) => qty(c.id) === 0 && sets.some((s) => s.id === c.setId))
   const extras = allCards.reduce((sum, c) => sum + Math.max(0, qty(c.id) - 1), 0)
 
   return (
@@ -81,32 +105,53 @@ export function Lists() {
             </button>
           ))}
         </div>
-        {snap.sets.length > 1 && (
-          <label className="flex items-center gap-2">
-            <span className="font-semibold text-ink-2">{l.filterSet}</span>
-            <select className="input w-auto" value={setFilter} onChange={(e) => update({ set: e.target.value })}>
-              <option value="">{l.allSets}</option>
-              {snap.sets.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {nbSeason(s.name)}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+        <div className="flex flex-wrap items-end gap-4">
+          {tab === 'manquantes' && (
+            <Segmented
+              label={l.scopeLabel}
+              name="portee"
+              value={scope}
+              options={MISSING_SCOPES.map((s) => ({ value: s, label: l.scopes[s] }))}
+              onChange={setScope}
+            />
+          )}
+          {snap.sets.length > 1 && (
+            <label className="flex items-center gap-2">
+              <span className="font-semibold text-ink-2">{l.filterSet}</span>
+              <select className="input w-auto" value={setFilter} onChange={(e) => update({ set: e.target.value })}>
+                <option value="">{l.allSets}</option>
+                {snap.sets.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {nbSeason(s.name)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
       </div>
 
-      <h2 className="mb-1 text-[1.4rem] font-bold">{tab === 'doubles' ? l.tabDoubles : l.tabMissing}</h2>
+      <h2 className="mb-1 text-[1.4rem] font-bold">
+        {tab === 'doubles' ? (
+          l.tabDoubles
+        ) : (
+          <>
+            <span className="print:hidden">{l.tabMissing}</span>
+            <span className="hidden print:inline">{l.scopeTitles[scope]}</span>
+          </>
+        )}
+      </h2>
       <p className="mb-5 font-semibold text-ink-2">
         {tab === 'doubles' ? l.doublesCount(allCards.length, extras) : l.missingCount(allCards.length)}
+        {hiddenRare > 0 && ` · ${l.rareHidden(hiddenRare)}`}
         {tab === 'manquantes' && allCards.length > 0 && <span className="font-normal"> · {l.missingOrder}</span>}
       </p>
 
       {groups.length === 0 ? (
-        <EmptyState icon={tab === 'doubles' ? 'list' : 'check'} text={tab === 'doubles' ? l.emptyDoubles : l.emptyMissing} />
+        <EmptyState icon={tab === 'doubles' || missingElsewhere ? 'list' : 'check'} text={tab === 'doubles' ? l.emptyDoubles : missingElsewhere ? l.emptyScope(l.scopes[scope]) : l.emptyMissing} />
       ) : (
         <div className="flex flex-col gap-6">
-          {groups.map(({ set, sections }) => (
+          {groups.map(({ set, sections, hiddenRare: rare }) => (
             <section key={set.id} className="card overflow-hidden">
               <h3 className="border-b border-line bg-navy px-5 py-3 text-[1.25rem] font-bold text-white">
                 {nbSeason(set.name)}
@@ -115,6 +160,18 @@ export function Lists() {
               {sections.map(({ section, cards }) => (
                 <SectionBlock key={section.id} section={section} cards={cards} qty={qty} tab={tab} />
               ))}
+              {rare > 0 && (
+                <p className="flex flex-wrap items-center gap-x-3 px-5 py-2 text-ink-2">
+                  {l.rareHiddenRow(rare)}
+                  <button
+                    type="button"
+                    className="no-print min-h-11 font-semibold text-navy underline-offset-4 hover:underline"
+                    onClick={() => setScope('tout')}
+                  >
+                    {l.rareShow}
+                  </button>
+                </p>
+              )}
             </section>
           ))}
         </div>

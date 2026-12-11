@@ -113,6 +113,32 @@ export function isRareSection(section: Pick<Section, 'odds' | 'kind'>): boolean 
   return section.kind === 'autograph' || section.kind === 'memorabilia' || oddsRatio(section) >= 24
 }
 
+/** Cote de 1:100 ou plus rare. Une section sans cote n'en fait pas partie. */
+export function hasRareOdds(section: Pick<Section, 'odds'>): boolean {
+  return (parseOdds(section.odds) ?? 0) >= 100
+}
+
+/** « Rares et autographes » : cote de 1:100 ou plus rare, autographes et matériel. */
+export function isScarceSection(section: Pick<Section, 'odds' | 'kind'>): boolean {
+  return section.kind === 'autograph' || section.kind === 'memorabilia' || hasRareOdds(section)
+}
+
+/** Portée de la liste des manquantes : base seulement, base et insertions réalistes, ou tout. */
+export const MISSING_SCOPES = ['base', 'realistes', 'tout'] as const
+export type MissingScope = (typeof MISSING_SCOPES)[number]
+export const DEFAULT_MISSING_SCOPE: MissingScope = 'realistes'
+
+/** Lit « ?portee= »; absente ou inconnue : la portée par défaut. */
+export function parseMissingScope(raw: string | null): MissingScope {
+  return MISSING_SCOPES.find((s) => s === raw) ?? DEFAULT_MISSING_SCOPE
+}
+
+/** Section montrée dans cette portée. */
+export function inMissingScope(section: Pick<Section, 'odds' | 'kind'>, scope: MissingScope): boolean {
+  if (scope === 'tout' || section.kind === 'base') return true
+  return scope === 'realistes' && !hasRareOdds(section)
+}
+
 /** Sections triées de la plus rare à la plus commune (à rareté égale : ordre du set). */
 export function sortByRarity<T extends Pick<Section, 'odds' | 'kind' | 'order'>>(sections: T[]): T[] {
   return [...sections].sort((a, b) => oddsRatio(b) - oddsRatio(a) || a.order - b.order)

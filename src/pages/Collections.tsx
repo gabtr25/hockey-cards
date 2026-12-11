@@ -5,11 +5,11 @@ import { useRepoQuery } from '../hooks/useRepo'
 import { Badge, ButtonLink, EmptyState, PageHeader } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { ProgressBar } from '../components/cards'
-import { formatOdds, isRareSection, pctOf, summarizeSet, toHoldingMap, type SectionProgress, type SetSummary } from '../lib/collection'
+import { formatOdds, isRareSection, isScarceSection, pctOf, summarizeSet, toHoldingMap, type SectionProgress, type SetSummary } from '../lib/collection'
 import { daysBetween, formatDate, formatInt, formatMoney, formatPct, nbSeason } from '../lib/format'
 import { packStats, type PackStats } from '../lib/stats'
 import { latestFinds } from '../lib/history'
-import { computeMilestones, isMilestoneRare } from '../lib/milestones'
+import { computeMilestones } from '../lib/milestones'
 import { milestoneLabel } from '../components/milestoneLabel'
 import type { Card, CardSet, Section } from '../data/repository'
 import { FEATURED_PRESET_ID } from '../data/presets'
@@ -376,7 +376,7 @@ function SetRow({ summary, canPin = true }: { summary: SetSummary; canPin?: bool
 }
 
 /** Sections repliées sous « Rares et autographes » : autographes, matériel et cotes de 1:100 ou plus rares. */
-const isGrouped = (s: SectionProgress) => isMilestoneRare(s.section)
+const isGrouped = (s: SectionProgress) => isScarceSection(s.section)
 
 function SectionLines({ sections, id }: { sections: SectionProgress[]; id?: string }) {
   return (

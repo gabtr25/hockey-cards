@@ -3,8 +3,13 @@ import type { Card, CardSet, Holding, Section } from '../data/db'
 import {
   classifyPack,
   formatOdds,
+  hasRareOdds,
+  inMissingScope,
   isRareSection,
+  isScarceSection,
+  MISSING_SCOPES,
   oddsRatio,
+  parseMissingScope,
   parseOdds,
   progressOf,
   sortByRarity,
@@ -102,5 +107,38 @@ describe('formatOdds / parseOdds : séparateurs de milliers', () => {
       for (const s of p.sections) if (s.odds) expect(formatOdds(s.odds)).toBe(s.odds)
       for (const c of p.cards) expect(c.details ?? '').not.toMatch(/1:\d+[,\s]\d{3}\b/)
     }
+  })
+})
+
+describe('portée des manquantes', () => {
+  const s = (kind: Section['kind'], odds?: string) => ({ kind, odds })
+  const scopesOf = (x: ReturnType<typeof s>) => MISSING_SCOPES.filter((scope) => inMissingScope(x, scope))
+
+  it('base : partout, même avec une cote rare', () => {
+    expect(scopesOf(s('base'))).toEqual(['base', 'realistes', 'tout'])
+    expect(scopesOf(s('base', '1:200'))).toEqual(['base', 'realistes', 'tout'])
+  })
+  it('réalistes : plus fréquent que 1:100, 1:100 exclu', () => {
+    expect(scopesOf(s('insert', '1:99'))).toEqual(['realistes', 'tout'])
+    expect(scopesOf(s('insert', '1:100'))).toEqual(['tout'])
+    expect(scopesOf(s('autograph', '1:7200'))).toEqual(['tout'])
+    expect(scopesOf(s('insert', '1:12,000'))).toEqual(['tout'])
+  })
+  it('sans cote : réaliste, sauf la base', () => {
+    expect(scopesOf(s('insert'))).toEqual(['realistes', 'tout'])
+    expect(scopesOf(s('autograph'))).toEqual(['realistes', 'tout'])
+  })
+  it('même seuil que « Rares et autographes » de Collections', () => {
+    for (const odds of ['1:99', '1:100', '1:101']) expect(isScarceSection(s('insert', odds))).toBe(hasRareOdds(s('insert', odds)))
+    expect(isScarceSection(s('autograph'))).toBe(true)
+  })
+  it('sets fournis : les rares masquées sont exactement « Rares et autographes »', () => {
+    for (const p of PRESET_SETS)
+      for (const x of p.sections.filter((y) => y.kind !== 'base')) expect([x.id, !inMissingScope(x, 'realistes')]).toEqual([x.id, isScarceSection(x)])
+  })
+  it('adresse : absente ou inconnue = réalistes', () => {
+    expect(parseMissingScope(null)).toBe('realistes')
+    expect(parseMissingScope('n’importe quoi')).toBe('realistes')
+    for (const x of MISSING_SCOPES) expect(parseMissingScope(x)).toBe(x)
   })
 })

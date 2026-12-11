@@ -223,6 +223,19 @@ export const fr = {
     emptyDoubles: 'Aucune double pour l’instant. Elles apparaîtront ici après tes prochains paquets.',
     emptyMissing: 'Aucune carte manquante. Bravo, tes sets sont complets !',
     missingOrder: 'Les sections les plus rares sont en premier.',
+    scopeLabel: 'Cartes à montrer',
+    scopes: { base: 'Base', realistes: 'Réalistes', tout: 'Tout' } as Record<string, string>,
+    /** Titre imprimé, selon la portée. */
+    scopeTitles: {
+      base: 'Manquantes — base',
+      realistes: 'Manquantes — réalistes',
+      tout: 'Manquantes — toutes',
+    } as Record<string, string>,
+    rareHidden: (n: number) => `${n} ${plural(n, 'rare masquée', 'rares masquées')}`,
+    rareHiddenRow: (n: number) =>
+      `+ ${n} ${plural(n, 'carte rare non affichée', 'cartes rares non affichées')} (1:100 et plus)`,
+    rareShow: 'Afficher',
+    emptyScope: (scope: string) => `Aucune carte manquante dans « ${scope} ».`,
     allSets: 'Tous les sets',
     filterSet: 'Set',
   },
@@ -326,6 +339,7 @@ export const fr = {
     sections: 'Sections',
     allSections: 'Toutes',
     noSection: 'Choisis au moins une section.',
+    scope: 'Cartes',
     paper: 'Papier',
     paperLetter: 'Lettre (8,5 × 11 po)',
     paperA4: 'A4',

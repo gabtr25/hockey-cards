@@ -4,7 +4,7 @@
  * Seule la liste des jalons déjà fêtés est enregistrée (méta « seenMilestones »).
  */
 import type { Card, CardSet, Holding, Pack, Section, Trade } from '../data/db'
-import { parseOdds } from './collection'
+import { isScarceSection } from './collection'
 import { orderedEvents, replay } from './history'
 
 export type Milestone =
@@ -16,9 +16,7 @@ export type Milestone =
 export const PACK_MILESTONES = [50, 100, 250] as const
 
 /** Carte « rare » pour le jalon : cote 1:100 ou plus rare, ou autographe / matériel. */
-export function isMilestoneRare(section: Pick<Section, 'kind' | 'odds'>): boolean {
-  return section.kind === 'autograph' || section.kind === 'memorabilia' || (parseOdds(section.odds) ?? 0) >= 100
-}
+export const isMilestoneRare = isScarceSection
 
 export interface MilestoneInput {
   sets: CardSet[]

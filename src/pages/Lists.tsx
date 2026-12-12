@@ -10,7 +10,7 @@ import {
   inMissingScope,
   MISSING_SCOPES,
   parseMissingScope,
-  sortByRarity,
+  sortByCommonness,
   sortCards,
   toHoldingMap,
   type MissingScope,
@@ -51,7 +51,7 @@ export function Lists() {
   const groups = sets
     .map((set) => {
       const secs = snap.sections.filter((s) => s.setId === set.id)
-      const ordered = tab === 'manquantes' ? sortByRarity(secs) : [...secs].sort((a, b) => a.order - b.order)
+      const ordered = tab === 'manquantes' ? sortByCommonness(secs) : [...secs].sort((a, b) => a.order - b.order)
       const sections = ordered
         .map((section) => ({
           section,

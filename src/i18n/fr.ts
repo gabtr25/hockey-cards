@@ -222,7 +222,7 @@ export const fr = {
     extras: (n: number) => `${n} en trop`,
     emptyDoubles: 'Aucune double pour l’instant. Elles apparaîtront ici après tes prochains paquets.',
     emptyMissing: 'Aucune carte manquante. Bravo, tes sets sont complets !',
-    missingOrder: 'Les sections les plus rares sont en premier.',
+    missingOrder: 'Des sections les plus courantes aux plus rares.',
     scopeLabel: 'Cartes à montrer',
     scopes: { base: 'Base', realistes: 'Réalistes', tout: 'Tout' } as Record<string, string>,
     /** Titre imprimé, selon la portée. */
@@ -330,7 +330,7 @@ export const fr = {
     } as Record<string, string>,
     layoutHints: {
       checklist: 'Toutes les cartes, à cocher, avec quantités, valeurs et notes.',
-      missing: 'Ce qu’il te manque, les sections les plus rares d’abord.',
+      missing: 'Ce qu’il te manque, des sections les plus courantes aux plus rares.',
       doubles: 'Tes cartes en trop, pour préparer un échange.',
     } as Record<string, string>,
     previewTitle: 'Aperçu avant impression',

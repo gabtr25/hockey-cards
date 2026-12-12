@@ -11,7 +11,7 @@ import {
   MISSING_SCOPES,
   parseMissingScope,
   type MissingScope,
-  formatOdds, extrasOf, pctOf, progressOf, sortByRarity, sortCards, toHoldingMap, type HoldingMap } from '../lib/collection'
+  formatOdds, extrasOf, pctOf, progressOf, sortByCommonness, sortCards, toHoldingMap, type HoldingMap } from '../lib/collection'
 import { formatDate, formatMoney, formatPct, todayIso, nbSeason } from '../lib/format'
 import { t } from '../i18n/fr'
 
@@ -283,7 +283,7 @@ function ChecklistDoc({ sections, cardsOf, map }: { sections: Section[]; cardsOf
 
 function MissingDoc({ sections, cardsOf, map }: { sections: Section[]; cardsOf: CardsOf; map: HoldingMap }) {
   const p = t.print
-  const groups = sortByRarity(sections)
+  const groups = sortByCommonness(sections)
     .map((s) => ({ s, cards: cardsOf(s).filter((c) => (map.get(c.id)?.quantity ?? 0) === 0) }))
     .filter((g) => g.cards.length > 0)
   if (!groups.length) return <p className="pd-empty">{p.noMissing}</p>

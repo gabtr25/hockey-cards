@@ -139,9 +139,17 @@ export function inMissingScope(section: Pick<Section, 'odds' | 'kind'>, scope: M
   return scope === 'realistes' && !hasRareOdds(section)
 }
 
-/** Sections triées de la plus rare à la plus commune (à rareté égale : ordre du set). */
-export function sortByRarity<T extends Pick<Section, 'odds' | 'kind' | 'order'>>(sections: T[]): T[] {
-  return [...sections].sort((a, b) => oddsRatio(b) - oddsRatio(a) || a.order - b.order)
+/** Base d'abord, puis insertions et autres, puis autographes et matériel. */
+const commonTier = (s: Pick<Section, 'kind'>) => (s.kind === 'base' ? 0 : s.kind === 'autograph' || s.kind === 'memorabilia' ? 2 : 1)
+
+/**
+ * Sections de la plus courante à la plus rare : la base, les insertions par cote croissante
+ * (1:3, 1:4 … 1:12000), puis les autographes et le matériel, ceux sans cote en dernier.
+ * À égalité : l'ordre du set. Les cartes d'une section restent dans l'ordre des numéros (sortCards).
+ */
+export function sortByCommonness<T extends Pick<Section, 'odds' | 'kind' | 'order'>>(sections: T[]): T[] {
+  const odds = (s: T) => (commonTier(s) === 2 ? (parseOdds(s.odds) ?? Infinity) : oddsRatio(s))
+  return [...sections].sort((a, b) => commonTier(a) - commonTier(b) || odds(a) - odds(b) || a.order - b.order)
 }
 
 export function sortCards<T extends Pick<Card, 'number' | 'order'>>(cards: T[]): T[] {

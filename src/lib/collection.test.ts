@@ -12,7 +12,7 @@ import {
   parseMissingScope,
   parseOdds,
   progressOf,
-  sortByRarity,
+  sortByCommonness,
   summarizeSet,
   toHoldingMap,
   tradeDelta,
@@ -65,13 +65,29 @@ describe('rareté', () => {
     expect(isRareSection({ kind: 'insert', odds: '1:8' })).toBe(false)
     expect(isRareSection({ kind: 'autograph' })).toBe(true)
   })
-  it('les plus rares en premier', () => {
-    const xs = sortByRarity([
-      { id: 'a', kind: 'base' as const, order: 0 },
-      { id: 'b', kind: 'insert' as const, odds: '1:8', order: 1 },
-      { id: 'c', kind: 'insert' as const, odds: '1:24', order: 2 },
+  it('les plus courantes en premier : base, insertions par cote, puis autographes et matériel', () => {
+    const xs = sortByCommonness([
+      { id: 'auto-sans-cote', kind: 'autograph' as const, order: 0 },
+      { id: 'ins-12000', kind: 'insert' as const, odds: '1:12000', order: 1 },
+      { id: 'auto-7200', kind: 'autograph' as const, odds: '1:7,200', order: 2 },
+      { id: 'ins-24', kind: 'insert' as const, odds: '1:24', order: 3 },
+      { id: 'mat-1800', kind: 'memorabilia' as const, odds: '1:1800', order: 4 },
+      { id: 'ins-3', kind: 'insert' as const, odds: '1:3', order: 5 },
+      { id: 'ins-200', kind: 'insert' as const, odds: '1:200', order: 6 },
+      { id: 'base', kind: 'base' as const, order: 7 },
+      { id: 'ins-3-bis', kind: 'insert' as const, odds: '1:3', order: 8 },
     ])
-    expect(xs.map((x) => x.id)).toEqual(['c', 'b', 'a'])
+    expect(xs.map((x) => x.id)).toEqual([
+      'base', 'ins-3', 'ins-3-bis', 'ins-24', 'ins-200', 'ins-12000', 'mat-1800', 'auto-7200', 'auto-sans-cote',
+    ])
+  })
+  it('sets fournis : la base d’abord, les « Rares et autographes » à la fin', () => {
+    for (const p of PRESET_SETS) {
+      const xs = sortByCommonness(p.sections)
+      expect(xs[0].kind).toBe('base')
+      const firstScarce = xs.findIndex((s) => isScarceSection(s))
+      expect(xs.slice(firstScarce).every((s) => isScarceSection(s))).toBe(true)
+    }
   })
 })
 

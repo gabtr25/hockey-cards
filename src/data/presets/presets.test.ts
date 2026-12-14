@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PRESET_SETS } from '.'
+import { TIM_HORTONS_2026_27 } from './2026-27-tim-hortons'
 import { TIM_HORTONS_2025_26 } from './2025-26-tim-hortons'
 import { TIM_HORTONS_2025_26_OLYMPIQUE } from './2025-26-tim-hortons-olympique'
 import { TIM_HORTONS_2024_25 } from './2024-25-tim-hortons'
@@ -10,6 +11,62 @@ import { sortCards } from '../../lib/collection'
 
 const counts = (p: PresetSet) =>
   Object.fromEntries(p.sections.map((s) => [s.name, p.cards.filter((c) => c.sectionId === s.id).length]))
+
+describe('Tim Hortons 2026-27 : nombre de cartes par section (sources)', () => {
+  it('base 120 + insertions + autographes + chandails', () => {
+    expect(counts(TIM_HORTONS_2026_27)).toEqual({
+      Base: 120,
+      'Sensational Cellys': 18,
+      'First Liners': 18,
+      'Platinum Profiles': 18,
+      'Above the Ice': 18,
+      'Attack Angle': 18,
+      Sidekicks: 9,
+      'Next Gen Phenoms': 9,
+      'Powerhouse Pillars': 6,
+      'Sidney Crosby Major Milestones': 1,
+      'Premier choix au repêchage': 1,
+      'NHL Jersey Relics': 18,
+      'NHL Signatures': 15,
+      'NHL Signature Jersey Relics': 6,
+      'Superstar Signatures': 2,
+      'Timbits Autographs': 1,
+    })
+    expect(TIM_HORTONS_2026_27.cards).toHaveLength(278)
+  })
+  it('cotes imprimées, sans séparateur de milliers', () => {
+    const odds = Object.fromEntries(TIM_HORTONS_2026_27.sections.map((s) => [s.name, s.odds]))
+    expect(odds).toMatchObject({
+      'Sensational Cellys': '1:3',
+      'First Liners': '1:4',
+      'Platinum Profiles': '1:7',
+      'Above the Ice': '1:8',
+      'Attack Angle': '1:12',
+      Sidekicks: '1:24',
+      'Next Gen Phenoms': '1:75',
+      'Powerhouse Pillars': '1:100',
+      'Sidney Crosby Major Milestones': '1:12000',
+      'NHL Jersey Relics': '1:1800',
+      'NHL Signatures': '1:7200',
+      'NHL Signature Jersey Relics': '1:76470',
+    })
+    for (const s of TIM_HORTONS_2026_27.sections) expect(s.odds ?? '').not.toMatch(/[,\s]/)
+  })
+  it('divergences confirmées ou marquées « À vérifier », coquilles gardées pour la recherche', () => {
+    const by = (n: string) => TIM_HORTONS_2026_27.cards.find((c) => c.number === n)!
+    // Correctif 4 : seule J-AS reste à vérifier.
+    expect(TIM_HORTONS_2026_27.cards.filter((c) => c.details?.includes('À vérifier')).map((c) => c.number)).toEqual(['J-AS'])
+    expect(by('13')).toMatchObject({ player: 'Sam Reinhart', team: 'Florida Panthers' })
+    expect(by('13')).not.toHaveProperty('details')
+    expect(by('75')).toMatchObject({ player: 'Tom Wilson', team: 'Washington Capitals' })
+    expect(by('75')).not.toHaveProperty('details')
+    for (const n of ['24', 'FL-12', '2006']) expect(by(n)).toMatchObject({ player: 'Seth Jarvis', team: 'Carolina Hurricanes' })
+    expect(by('2006').details).toBe("Autographe · Photo d'enfance (Timbits) · 100 exemplaires")
+    expect(by('7').aliases).toEqual(['Brady Tkahcuk'])
+    expect(by('NG-6').aliases).toEqual(['Beckett Senecke'])
+    expect(by('SC-10').aliases).toEqual(['Gabe Villardi'])
+  })
+})
 
 describe('Tim Hortons 2025-26 : nombre de cartes par section (sources)', () => {
   it('base 120 + insertions + autographes + chandails', () => {
@@ -122,8 +179,8 @@ it('équipes : aucune coquille connue, « / » toujours entouré d’espaces', (
   for (const p of PRESET_SETS) for (const c of p.cards) expect(c.team ?? '').not.toMatch(/Forst|\S\/|\/\S/)
 })
 
-it('un seul set vedette, toujours Tim Hortons 2025-26', () => {
-  expect(PRESET_SETS.filter((p) => p.featured).map((p) => p.set.id)).toEqual(['th-2025-26'])
+it('un seul set vedette, toujours Tim Hortons 2026-27', () => {
+  expect(PRESET_SETS.filter((p) => p.featured).map((p) => p.set.id)).toEqual(['th-2026-27'])
 })
 
 describe.each(PRESET_SETS.map((p) => [p.set.name, p] as const))('%s', (_name, p) => {
@@ -156,5 +213,5 @@ describe.each(PRESET_SETS.map((p) => [p.set.name, p] as const))('%s', (_name, p)
 
 it('identifiants de sets uniques', () => {
   const ids = PRESET_SETS.map((p) => p.set.id)
-  expect(ids).toEqual(['th-2025-26', 'th-2025-26-oly', 'th-2024-25', 'th-2024-25-rr'])
+  expect(ids).toEqual(['th-2026-27', 'th-2025-26', 'th-2025-26-oly', 'th-2024-25', 'th-2024-25-rr'])
 })

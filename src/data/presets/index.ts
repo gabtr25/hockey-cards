@@ -4,6 +4,7 @@
  * sans toucher aux données existantes (voir Repository.seedPresetSets).
  * Ne jamais changer l'identifiant d'un set déjà publié.
  */
+import { TIM_HORTONS_2026_27 } from './2026-27-tim-hortons'
 import { TIM_HORTONS_2024_25 } from './2024-25-tim-hortons'
 import { TIM_HORTONS_2024_25_RR } from './2024-25-tim-hortons-retrospective'
 import { TIM_HORTONS_2025_26 } from './2025-26-tim-hortons'
@@ -13,6 +14,7 @@ import type { PresetSet } from './build'
 export type { PresetSet } from './build'
 
 export const PRESET_SETS: readonly PresetSet[] = [
+  TIM_HORTONS_2026_27,
   TIM_HORTONS_2025_26,
   TIM_HORTONS_2025_26_OLYMPIQUE,
   TIM_HORTONS_2024_25,
@@ -35,5 +37,7 @@ export const FEATURED_PRESET_ID: string | undefined = PRESET_SETS.find((p) => p.
  * 2 — Cote Above the Ice 1:8 confirmée; S-MK Matthew Knies (Toronto) et S-SK Spencer Knight (Chicago)
  *     confirmés (« À vérifier » retiré).
  * 3 — Cotes sans séparateur de milliers (« 1:12000 »).
+ * 4 — 2026-27 : #13 Sam Reinhart et #75 Tom Wilson confirmés (« À vérifier » retiré); FL-12 et Timbits
+ *     « 2006 » Seth Jarvis à Carolina; numéro « 2006 » confirmé, détails « Photo d'enfance (Timbits) ».
  */
-export const PRESET_PATCH_VERSION = 3
+export const PRESET_PATCH_VERSION = 4

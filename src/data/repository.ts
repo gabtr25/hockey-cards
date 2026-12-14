@@ -58,6 +58,8 @@ export type MetaKey =
   | 'seenMilestones'
   /** Collections : saisons dépliées dans « Autres saisons » (repliées par défaut). */
   | 'openSeasons'
+  /** « Doubles et manquantes » : set choisi et blocs repliés, pour chaque onglet (voir ListsView). */
+  | 'listsView'
 
 /**
  * Point d'accès unique aux données. Les composants ne parlent qu'à cette

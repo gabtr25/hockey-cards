@@ -66,3 +66,12 @@ export function collectionsLayout(sets: CardSet[]): CollectionsLayout {
     archived: sets.filter((s) => s.archived).sort(byName),
   }
 }
+
+/**
+ * Set proposé par défaut (« Doubles et manquantes ») : le preset vedette s'il est actif,
+ * sinon le premier set (par nom) de la saison la plus récente.
+ */
+export function defaultSetFor(sets: CardSet[], featuredId: string | undefined): CardSet | undefined {
+  const active = sets.filter((s) => !s.archived)
+  return active.find((s) => s.id === featuredId) ?? groupBySeason(active)[0]?.sets[0]
+}

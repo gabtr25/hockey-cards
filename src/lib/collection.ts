@@ -196,3 +196,36 @@ export function groupBy<T, K>(xs: T[], key: (x: T) => K): Map<K, T[]> {
   }
   return m
 }
+
+const PARTICLES = new Set(['de', 'du', 'des', 'van', 'von', 'der', 'den', 'da', 'di', 'la', 'le', 'st.', 'st'])
+const SUFFIXES = new Set(['jr.', 'jr', 'sr.', 'sr', 'ii', 'iii', 'iv'])
+const playerCollator = new Intl.Collator('fr', { sensitivity: 'base' })
+
+/**
+ * Clé de tri d'un nom de joueur : nom de famille (dernier mot, avec ses particules « van », « de », « St. »…,
+ * sans « Jr. », « II »…), puis prénom. Carte à plusieurs joueurs (« A / B ») : le premier.
+ */
+export function playerSortKey(name: string): { last: string; first: string } {
+  const words = (name.split('/')[0] ?? '').trim().split(/\s+/).filter(Boolean)
+  while (words.length > 1 && SUFFIXES.has(words[words.length - 1].toLowerCase().replace(/,$/, ''))) words.pop()
+  if (words.length > 0) words[words.length - 1] = words[words.length - 1].replace(/,$/, '')
+  let i = words.length - 1
+  while (i > 1 && PARTICLES.has(words[i - 1].toLowerCase())) i--
+  return { last: words.slice(i).join(' '), first: words.slice(0, i).join(' ') }
+}
+
+/** Tri par joueur : nom de famille, prénom (sans accents ni casse), puis numéro (ordre naturel). */
+export function comparePlayers<T extends Pick<Card, 'player' | 'number' | 'order'>>(a: T, b: T): number {
+  const ka = playerSortKey(a.player)
+  const kb = playerSortKey(b.player)
+  return (
+    playerCollator.compare(ka.last, kb.last) ||
+    playerCollator.compare(ka.first, kb.first) ||
+    compareCardNumbers(a.number, b.number) ||
+    a.order - b.order
+  )
+}
+
+export function sortByPlayer<T extends Pick<Card, 'player' | 'number' | 'order'>>(cards: T[]): T[] {
+  return [...cards].sort(comparePlayers)
+}

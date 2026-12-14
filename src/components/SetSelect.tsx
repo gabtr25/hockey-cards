@@ -14,6 +14,7 @@ export function SetSelect({
   id,
   className = 'input',
   ariaLabel,
+  allLabel,
 }: {
   sets: CardSet[]
   value: string
@@ -21,12 +22,15 @@ export function SetSelect({
   id?: string
   className?: string
   ariaLabel?: string
+  /** Option « Tous les sets » (valeur vide), en tête de liste. */
+  allLabel?: string
 }) {
   const groups = groupBySeason(sets)
   // Le set affiché reste choisissable même s'il est archivé.
   const current = sets.find((s) => s.id === value && s.archived)
   return (
     <select id={id} aria-label={ariaLabel} className={className} value={value} onChange={(e) => onChange(e.target.value)}>
+      {allLabel && <option value="">{allLabel}</option>}
       {groups.map((g) => (
         <optgroup key={g.season} label={nbSeason(g.season) || t.collections.noSeason}>
           {g.sets.map((s) => (

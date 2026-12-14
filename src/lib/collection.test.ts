@@ -11,8 +11,10 @@ import {
   oddsRatio,
   parseMissingScope,
   parseOdds,
+  playerSortKey,
   progressOf,
   sortByCommonness,
+  sortByPlayer,
   summarizeSet,
   toHoldingMap,
   tradeDelta,
@@ -156,5 +158,48 @@ describe('portée des manquantes', () => {
     expect(parseMissingScope(null)).toBe('realistes')
     expect(parseMissingScope('n’importe quoi')).toBe('realistes')
     for (const x of MISSING_SCOPES) expect(parseMissingScope(x)).toBe(x)
+  })
+})
+
+describe('tri par joueur (nom de famille)', () => {
+  it('clé : nom de famille avec particules, sans suffixe; premier joueur d’une carte double', () => {
+    expect(playerSortKey('Ann-Renée Desbiens')).toEqual({ last: 'Desbiens', first: 'Ann-Renée' })
+    expect(playerSortKey('J.J. Peterka')).toEqual({ last: 'Peterka', first: 'J.J.' })
+    expect(playerSortKey('Pierre-Luc Dubois')).toEqual({ last: 'Dubois', first: 'Pierre-Luc' })
+    expect(playerSortKey('James van Riemsdyk')).toEqual({ last: 'van Riemsdyk', first: 'James' })
+    expect(playerSortKey('Martin St. Louis')).toEqual({ last: 'St. Louis', first: 'Martin' })
+    expect(playerSortKey('Ken Griffey Jr.')).toEqual({ last: 'Griffey', first: 'Ken' })
+    expect(playerSortKey('Brady Tkachuk / Tim Stutzle')).toEqual({ last: 'Tkachuk', first: 'Brady' })
+    expect(playerSortKey('Wayne Gretzky')).toEqual({ last: 'Gretzky', first: 'Wayne' })
+  })
+
+  it('nom, puis prénom, puis numéro; sans accents ni casse', () => {
+    const card = (number: string, player: string, order = 0) => ({ number, player, order })
+    const cards = [
+      card('10', 'Tim Stützle'),
+      card('3', 'Pierre-Luc Dubois'),
+      card('2', 'Matthew Tkachuk'),
+      card('SK-3', 'Brady Tkachuk / Tim Stutzle'),
+      card('1', 'Brady Tkachuk'),
+      card('7', 'James van Riemsdyk'),
+      card('5', 'Ann-Renée Desbiens'),
+      card('4', 'Ken Griffey Jr.'),
+      card('9', 'J.J. Peterka'),
+      card('8', 'Tim Stutzle'),
+      card('6', 'émilie dubois'),
+    ]
+    expect(sortByPlayer(cards).map((c) => `${c.number} ${c.player}`)).toEqual([
+      '5 Ann-Renée Desbiens',
+      '6 émilie dubois',
+      '3 Pierre-Luc Dubois',
+      '4 Ken Griffey Jr.',
+      '9 J.J. Peterka',
+      '8 Tim Stutzle',
+      '10 Tim Stützle',
+      '1 Brady Tkachuk',
+      'SK-3 Brady Tkachuk / Tim Stutzle',
+      '2 Matthew Tkachuk',
+      '7 James van Riemsdyk',
+    ])
   })
 })

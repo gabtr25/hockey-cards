@@ -5,13 +5,14 @@ import { useRepoQuery } from '../hooks/useRepo'
 import { Button, ButtonLink, PageHeader, Stat } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { ProgressBar, QtyControl, SectionMeta, StatusChip } from '../components/cards'
-import { fold, matchesQuery, normalizeNumber } from '../lib/cardNumber'
-import { pctOf, progressOf, sortCards, summarizeSet, toHoldingMap } from '../lib/collection'
+import { matchesQuery, normalizeNumber } from '../lib/cardNumber'
+import { pctOf, progressOf, sortByPlayer, sortCards, summarizeSet, toHoldingMap } from '../lib/collection'
 import { formatInt, formatMoney, formatPct, moneyInput, nbSeason, parseMoney } from '../lib/format'
 import { t } from '../i18n/fr'
 import { SetStats } from './SetStats'
 import { PrintMenu } from '../components/PrintMenu'
 import { SetSelect } from '../components/SetSelect'
+import { Collapsible } from '../components/Collapsible'
 
 type Filter = 'all' | 'missing' | 'owned' | 'doubles'
 type Sort = 'number' | 'player'
@@ -59,10 +60,7 @@ export function Checklist() {
     return content.sections.map((section) => {
       const all = content.cards.filter((c) => c.sectionId === section.id)
       let visible = all.filter((c) => passes(filter, qty(c.id)) && matchesQuery(c, query))
-      visible =
-        sort === 'number'
-          ? sortCards(visible)
-          : [...visible].sort((a, b) => fold(a.player).localeCompare(fold(b.player), 'fr-CA'))
+      visible = sort === 'number' ? sortCards(visible) : sortByPlayer(visible)
       return { section, all, visible, progress: progressOf(all, map) }
     })
   }, [content, filter, query, sort, map, qty])
@@ -396,45 +394,35 @@ function SectionGroup({
   onToggle: () => void
   children: ReactNode
 }) {
-  const panelId = `section-${section.id}`
   return (
-    <section className="card overflow-hidden">
-      <h2>
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-expanded={!collapsed}
-          aria-controls={panelId}
-          className="flex min-h-16 w-full flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3 text-left hover:bg-page/70"
-        >
-          <Icon name={collapsed ? 'chevronRight' : 'chevronDown'} className="shrink-0 text-navy" />
-          <span className="text-[1.25rem] font-bold">{section.name}</span>
-          <SectionMeta section={section} />
-          <span className="ml-auto flex items-center gap-3">
-            <span className="hidden w-40 sm:block">
-              <ProgressBar owned={owned} total={total} label={section.name} thin />
-            </span>
-            <span className="font-display tabular text-[1.1rem] font-semibold">
-              {owned} / {total}
-            </span>
+    <Collapsible
+      panelId={`section-${section.id}`}
+      collapsed={collapsed}
+      onToggle={onToggle}
+      title={section.name}
+      meta={<SectionMeta section={section} />}
+      aside={
+        <>
+          <span className="hidden w-40 sm:block">
+            <ProgressBar owned={owned} total={total} label={section.name} thin />
           </span>
-        </button>
-      </h2>
-      {!collapsed && (
-        <div id={panelId}>
-          <div className={`hidden items-center border-y border-l-3 border-y-line border-l-transparent bg-page/60 px-5 py-2 text-[0.85rem] font-semibold text-ink-2 ${ROW_GRID}`}>
-            <span>{t.checklist.colNumber}</span>
-            <span>{t.checklist.colPlayer}</span>
-            <span>{t.checklist.colTeam}</span>
-            <span>{t.checklist.colStatus}</span>
-            <span className="text-center">{t.checklist.colQty}</span>
-            <span>{t.checklist.colValue}</span>
-            <span className="sr-only">{t.checklist.noteLabel}</span>
-          </div>
-          <ul>{children}</ul>
-        </div>
-      )}
-    </section>
+          <span className="font-display tabular text-[1.1rem] font-semibold">
+            {owned} / {total}
+          </span>
+        </>
+      }
+    >
+      <div className={`hidden items-center border-y border-l-3 border-y-line border-l-transparent bg-page/60 px-5 py-2 text-[0.85rem] font-semibold text-ink-2 ${ROW_GRID}`}>
+        <span>{t.checklist.colNumber}</span>
+        <span>{t.checklist.colPlayer}</span>
+        <span>{t.checklist.colTeam}</span>
+        <span>{t.checklist.colStatus}</span>
+        <span className="text-center">{t.checklist.colQty}</span>
+        <span>{t.checklist.colValue}</span>
+        <span className="sr-only">{t.checklist.noteLabel}</span>
+      </div>
+      <ul>{children}</ul>
+    </Collapsible>
   )
 }
 

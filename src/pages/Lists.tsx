@@ -1,8 +1,12 @@
 import { useSearchParams } from 'react-router'
-import type { Card, Section } from '../data/repository'
+import { repo, type Card, type Section } from '../data/repository'
+import { FEATURED_PRESET_ID } from '../data/presets'
 import { useRepoQuery } from '../hooks/useRepo'
 import { Badge, Button, EmptyState, PageHeader, Segmented } from '../components/ui'
 import { SectionMeta } from '../components/cards'
+import { Collapsible } from '../components/Collapsible'
+import { SetSelect } from '../components/SetSelect'
+import { ALL_SETS, resolveListSet, toggleCollapsed, type ListsTab, type ListsTabView, type ListsView } from '../lib/listsView'
 import {
   DEFAULT_MISSING_SCOPE,
   groupBy,
@@ -18,15 +22,17 @@ import {
 import { nbSeason } from '../lib/format'
 import { t } from '../i18n/fr'
 
-type Tab = 'doubles' | 'manquantes'
+type Tab = ListsTab
 
 export function Lists() {
   const [params, setParams] = useSearchParams()
   const tab: Tab = params.get('onglet') === 'manquantes' ? 'manquantes' : 'doubles'
   // Les doubles sont toujours toutes montrées.
   const scope: MissingScope = tab === 'manquantes' ? parseMissingScope(params.get('portee')) : 'tout'
-  const setFilter = params.get('set') ?? ''
-  const snap = useRepoQuery((r) => r.getSnapshot(), [])
+  const data = useRepoQuery(
+    async (r) => ({ snap: await r.getSnapshot(), view: (await r.getMeta<ListsView>('listsView')) ?? {} }),
+    [],
+  )
   const l = t.lists
 
   const update = (patch: Record<string, string>) => {
@@ -40,7 +46,14 @@ export function Lists() {
 
   const setScope = (s: MissingScope) => update({ portee: s === DEFAULT_MISSING_SCOPE ? '' : s })
 
-  if (!snap) return <p className="text-ink-2">{t.common.loading}</p>
+  if (!data) return <p className="text-ink-2">{t.common.loading}</p>
+  const { snap, view } = data
+  const tabView: ListsTabView = view[tab] ?? {}
+  const saveTabView = (next: ListsTabView) => void repo.setMeta('listsView', { ...view, [tab]: next })
+  // Set choisi : dernier choix de cet onglet, sinon le set vedette ou la saison la plus récente.
+  const setFilter = resolveListSet(snap.sets, tabView.set, FEATURED_PRESET_ID)
+  const collapsed = new Set(tabView.collapsed ?? [])
+  const toggle = (id: string) => saveTabView(toggleCollapsed(tabView, id))
 
   const map = toHoldingMap(snap.holdings)
   const qty = (id: string) => map.get(id)?.quantity ?? 0
@@ -75,6 +88,16 @@ export function Lists() {
     scope !== 'tout' &&
     snap.cards.some((c) => qty(c.id) === 0 && sets.some((s) => s.id === c.setId))
   const extras = allCards.reduce((sum, c) => sum + Math.max(0, qty(c.id) - 1), 0)
+  // Tout ouvrir / tout fermer : « fermer » replie les sections, les sets restent ouverts (comptes visibles).
+  const shownIds = groups.flatMap((g) => [g.set.id, ...g.sections.map((s) => s.section.id)])
+  const anyCollapsed = shownIds.some((id) => collapsed.has(id))
+  const toggleAll = () =>
+    saveTabView({
+      ...tabView,
+      collapsed: anyCollapsed
+        ? [...collapsed].filter((id) => !shownIds.includes(id))
+        : [...new Set([...collapsed, ...groups.flatMap((g) => g.sections.map((s) => s.section.id))])],
+    })
 
   return (
     <>
@@ -118,15 +141,19 @@ export function Lists() {
           {snap.sets.length > 1 && (
             <label className="flex items-center gap-2">
               <span className="font-semibold text-ink-2">{l.filterSet}</span>
-              <select className="input w-auto" value={setFilter} onChange={(e) => update({ set: e.target.value })}>
-                <option value="">{l.allSets}</option>
-                {snap.sets.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {nbSeason(s.name)}
-                  </option>
-                ))}
-              </select>
+              <SetSelect
+                sets={snap.sets}
+                value={setFilter}
+                className="input w-auto max-w-[20rem]"
+                allLabel={l.allSets}
+                onChange={(id) => saveTabView({ ...tabView, set: id || ALL_SETS })}
+              />
             </label>
+          )}
+          {groups.length > 0 && (
+            <Button variant="ghost" className="whitespace-nowrap" icon={anyCollapsed ? 'chevronDown' : 'chevronUp'} onClick={toggleAll}>
+              {anyCollapsed ? t.checklist.expandAll : t.checklist.collapseAll}
+            </Button>
           )}
         </div>
       </div>
@@ -152,13 +179,32 @@ export function Lists() {
       ) : (
         <div className="flex flex-col gap-6">
           {groups.map(({ set, sections, hiddenRare: rare }) => (
-            <section key={set.id} className="card overflow-hidden">
-              <h3 className="border-b border-line bg-navy px-5 py-3 text-[1.25rem] font-bold text-white">
-                {nbSeason(set.name)}
-                {set.year && !set.name.includes(set.year) && <span className="font-normal text-on-navy"> · {nbSeason(set.year)}</span>}
-              </h3>
+            <Collapsible
+              key={set.id}
+              variant="navy"
+              heading="h3"
+              printCollapsed
+              panelId={`liste-${set.id}`}
+              collapsed={collapsed.has(set.id)}
+              onToggle={() => toggle(set.id)}
+              title={
+                <>
+                  {nbSeason(set.name)}
+                  {set.year && !set.name.includes(set.year) && <span className="font-normal text-on-navy"> · {nbSeason(set.year)}</span>}
+                </>
+              }
+              aside={<span className="font-semibold text-on-navy">{t.common.cards(sections.reduce((n, g) => n + g.cards.length, 0))}</span>}
+            >
               {sections.map(({ section, cards }) => (
-                <SectionBlock key={section.id} section={section} cards={cards} qty={qty} tab={tab} />
+                <SectionBlock
+                  key={section.id}
+                  section={section}
+                  cards={cards}
+                  qty={qty}
+                  tab={tab}
+                  collapsed={collapsed.has(section.id)}
+                  onToggle={() => toggle(section.id)}
+                />
               ))}
               {rare > 0 && (
                 <p className="flex flex-wrap items-center gap-x-3 px-5 py-2 text-ink-2">
@@ -172,7 +218,7 @@ export function Lists() {
                   </button>
                 </p>
               )}
-            </section>
+            </Collapsible>
           ))}
         </div>
       )}
@@ -180,14 +226,33 @@ export function Lists() {
   )
 }
 
-function SectionBlock({ section, cards, qty, tab }: { section: Section; cards: Card[]; qty: (id: string) => number; tab: Tab }) {
+function SectionBlock({
+  section,
+  cards,
+  qty,
+  tab,
+  collapsed,
+  onToggle,
+}: {
+  section: Section
+  cards: Card[]
+  qty: (id: string) => number
+  tab: Tab
+  collapsed: boolean
+  onToggle: () => void
+}) {
   return (
-    <div className="border-b border-line last:border-b-0">
-      <div className="flex flex-wrap items-center gap-3 bg-page/70 px-5 py-2.5">
-        <h4 className="font-display text-[1.1rem] font-bold">{section.name}</h4>
-        <SectionMeta section={section} />
-        <span className="ml-auto text-ink-2">{t.common.cards(cards.length)}</span>
-      </div>
+    <Collapsible
+      variant="nested"
+      heading="h4"
+      printCollapsed
+      panelId={`liste-${section.id}`}
+      collapsed={collapsed}
+      onToggle={onToggle}
+      title={section.name}
+      meta={<SectionMeta section={section} />}
+      aside={<span className="text-ink-2">{t.common.cards(cards.length)}</span>}
+    >
       <ul className="grid grid-cols-1 md:grid-cols-2">
         {cards.map((c) => (
           <li key={c.id} className="flex min-h-12 items-center gap-4 border-b border-line/60 px-5 py-2 last:border-b-0 md:odd:border-r md:[&:nth-child(odd):nth-last-child(2)]:border-b-0">
@@ -202,6 +267,6 @@ function SectionBlock({ section, cards, qty, tab }: { section: Section; cards: C
           </li>
         ))}
       </ul>
-    </div>
+    </Collapsible>
   )
 }

@@ -19,7 +19,7 @@ import {
   toHoldingMap,
   tradeDelta,
 } from './collection'
-import { PRESET_SETS } from '../data/presets'
+import { loadAllPresets } from '../data/presets/testing'
 
 const set: CardSet = { id: 's', name: 'S', year: '2025-26', brand: 'B', isPreset: false, createdAt: '', archived: false }
 const sections: Section[] = [
@@ -29,6 +29,8 @@ const sections: Section[] = [
 const card = (id: string, sectionId = 'base'): Card => ({ id, setId: 's', sectionId, number: id, player: id, order: 0 })
 const cards = [card('1'), card('2'), card('3'), card('4'), card('I1', 'ins'), card('I2', 'ins')]
 const h = (cardId: string, quantity: number, value?: number): Holding => ({ cardId, quantity, value, updatedAt: '' })
+
+const PRESET_SETS = await loadAllPresets()
 
 describe('progression et doubles', () => {
   const map = toHoldingMap([h('1', 1), h('2', 3, 2.5), h('3', 0, 10), h('I1', 2)])

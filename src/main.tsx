@@ -8,8 +8,12 @@ import { repo } from './data/repository'
 import { cleanupDevServiceWorker } from './lib/pwa'
 
 // Sets préchargés (Tim Hortons…) : chacun n'est inséré qu'une fois dans la vie de l'application.
+// Ses cartes ne sont chargées que s'il reste à insérer.
 // Puis les corrections de données (noms, équipes, cotes) sur les sets déjà insérés.
-void repo.seedPresetSets().then(() => repo.applyPresetPatches())
+repo
+  .seedPresetSets()
+  .then(() => repo.applyPresetPatches())
+  .catch((e: unknown) => console.error('Sets préchargés', e))
 void initPersistentStorage()
 // Le service worker (vite-plugin-pwa) est inscrit par <UpdateBanner />.
 void cleanupDevServiceWorker()

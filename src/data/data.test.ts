@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { validateBackup } from './backup'
 import { buildDemoData, DEMO_TEST_ANCHOR } from './demo'
 import { CardsDB, type Card } from './db'
@@ -12,7 +12,8 @@ import {
   SetInUseError,
 } from './repository'
 import { progressOf, toHoldingMap } from '../lib/collection'
-import { PRESET_PATCH_VERSION, PRESET_SETS } from './presets'
+import { PRESET_PATCHES, PRESETS, type PresetSource } from './presets'
+import { asLoadable, loadAllPresets } from './presets/testing'
 import { buildPreset, type PresetSet } from './presets/build'
 
 let n = 0
@@ -37,6 +38,11 @@ async function makeSet(isPreset = false) {
 }
 
 const qtyOf = async (cardId: string) => (await repo.getSnapshot()).holdings.find((h) => h.cardId === cardId)?.quantity ?? 0
+
+/** Toutes les cartes des sets préchargés (chargées une fois pour ce fichier). */
+const PRESET_SETS = await loadAllPresets()
+const ALL_IDS = PRESET_SETS.map((p) => p.set.id)
+const PRESET_PATCH_VERSION = PRESET_PATCHES[PRESET_PATCHES.length - 1].version
 
 beforeEach(() => {
   repo = new DexieRepository(new CardsDB(`test-${n++}`))
@@ -275,6 +281,11 @@ describe('sets préchargés', () => {
       ['th-2025-26', true],
       ['th-2024-25', false],
       ['th-2024-25-rr', false],
+      ['th-2023-24', false],
+      ['th-2022-23', false],
+      ['th-2023-legendes', false],
+      ['th-2021-22', false],
+      ['th-2021-22-canada', false],
     ])
   })
 
@@ -289,7 +300,7 @@ describe('sets préchargés', () => {
       brand: 'Upper Deck',
       sections: [{ slug: 'base', name: 'Base', kind: 'base', cards: [['1', 'Un'], ['2', 'Deux']] }],
     })
-    expect(await repo.seedPresetSets([...PRESET_SETS, extra])).toEqual(['mcdo-2003-04'])
+    expect(await repo.seedPresetSets(asLoadable([...PRESET_SETS, extra]))).toEqual(['mcdo-2003-04'])
     expect(await qtyOf(id)).toBe(3)
     expect((await repo.getSnapshot()).sets).toHaveLength(ALL.length + 1)
   })
@@ -380,7 +391,7 @@ describe('corrections des sets préchargés (presetPatchVersion)', () => {
   }
 
   it('base déjà insérée : noms, équipe, détails, orthographes et cote corrigés; quantités intactes', async () => {
-    await repo.seedPresetSets([oldMain(), oldOly()])
+    await repo.seedPresetSets(asLoadable([oldMain(), oldOly()]))
     await repo.setQuantity('th-2025-26-oly:34', 2)
     await repo.setValue('th-2025-26-oly:34', 5)
     await repo.savePack({ setId: 'th-2025-26', date: '2026-12-01', cardIds: ['th-2025-26:AA-4'] })
@@ -403,7 +414,7 @@ describe('corrections des sets préchargés (presetPatchVersion)', () => {
   })
 
   it('correctif 2 sur une base déjà au correctif 1 : Above the Ice, Knies, Knight; quantités intactes', async () => {
-    await repo.seedPresetSets([oldMain(), oldOly()])
+    await repo.seedPresetSets(asLoadable([oldMain(), oldOly()]))
     await repo.setMeta('presetPatchVersion', 1)
     await repo.setQuantity('th-2025-26:S-MK', 1)
     await repo.setQuantity('th-2025-26:AI-5', 3)
@@ -421,11 +432,11 @@ describe('corrections des sets préchargés (presetPatchVersion)', () => {
   })
 
   it('appliqué une seule fois par version', async () => {
-    await repo.seedPresetSets([oldMain(), oldOly()])
+    await repo.seedPresetSets(asLoadable([oldMain(), oldOly()]))
     await repo.applyPresetPatches()
     expect(await repo.applyPresetPatches()).toBe(0)
     // Une version plus récente recopie à nouveau.
-    expect(await repo.applyPresetPatches(PRESET_SETS, PRESET_PATCH_VERSION + 1)).toBe(0)
+    expect(await repo.applyPresetPatches(PRESETS, [...PRESET_PATCHES, { version: PRESET_PATCH_VERSION + 1, sets: ALL_IDS }])).toBe(0)
     expect(await repo.getMeta('presetPatchVersion')).toBe(PRESET_PATCH_VERSION + 1)
   })
 
@@ -437,7 +448,7 @@ describe('corrections des sets préchargés (presetPatchVersion)', () => {
   })
 
   it('importer une vieille sauvegarde réapplique les corrections', async () => {
-    await repo.seedPresetSets([oldMain(), oldOly()])
+    await repo.seedPresetSets(asLoadable([oldMain(), oldOly()]))
     const backup = await repo.exportAll()
     const other = new DexieRepository(new CardsDB(`test-patch-${n++}`))
     await other.applyPresetPatches()
@@ -569,7 +580,7 @@ describe('Set 2026-27 ajouté à une application déjà utilisée', () => {
   const older = () => PRESET_SETS.filter((p) => p.set.id !== 'th-2026-27')
 
   it('inséré une seule fois au lancement suivant; quantités et paquets d’avant intacts', async () => {
-    await repo.seedPresetSets(older())
+    await repo.seedPresetSets(asLoadable(older()))
     await repo.setQuantity('th-2025-26:87', 3)
     await repo.setQuantity('th-2024-25:1', 2)
     await repo.savePack({ setId: 'th-2025-26', date: '2026-11-30', cardIds: ['th-2025-26:AI-5', 'th-2025-26:2'] })
@@ -590,7 +601,7 @@ describe('Set 2026-27 ajouté à une application déjà utilisée', () => {
     const l = collectionsLayout(snap.sets)
     expect(l.season).toBe('2026-27')
     expect(l.current.map((s) => s.id)).toEqual(['th-2026-27'])
-    expect(l.others.map((g) => g.season)).toEqual(['2025-26', '2024-25'])
+    expect(l.others.map((g) => g.season)).toEqual(['2025-26', '2024-25', '2023-24', '2022-23', '2021-22'])
   })
 })
 
@@ -599,7 +610,7 @@ describe('Sets 2024-25 ajoutés à une application déjà utilisée', () => {
 
   it('insérés une seule fois au lancement suivant; quantités 2025-26 intactes; correctif appliqué', async () => {
     // Application d'avant : seulement les sets 2025-26, avec des cartes et un paquet.
-    await repo.seedPresetSets(only2025())
+    await repo.seedPresetSets(asLoadable(only2025()))
     await repo.setQuantity('th-2025-26:87', 3)
     await repo.quickAdd('th-2025-26-oly:1')
     await repo.savePack({ setId: 'th-2025-26', date: '2026-11-30', cardIds: ['th-2025-26:AI-5', 'th-2025-26:2'] })
@@ -611,7 +622,7 @@ describe('Sets 2024-25 ajoutés à une application déjà utilisée', () => {
     await repo.applyPresetPatches()
     await repo.seedPresetSets()
     const snap = await repo.getSnapshot()
-    expect(snap.sets.map((s) => s.id)).toEqual(['th-2026-27', 'th-2025-26', 'th-2025-26-oly', 'th-2024-25', 'th-2024-25-rr'])
+    expect(snap.sets.map((s) => s.id)).toEqual(ALL_IDS)
     expect(snap.cards.filter((c) => c.setId === 'th-2024-25')).toHaveLength(277)
     expect(snap.cards.filter((c) => c.setId === 'th-2024-25-rr')).toHaveLength(198)
     // Quantités d'avant inchangées; les nouvelles cartes à 0.
@@ -630,7 +641,117 @@ describe('Sets 2024-25 ajoutés à une application déjà utilisée', () => {
 
   it('Collections : saison la plus récente en premier', async () => {
     await repo.seedPresetSets()
-    expect((await repo.listSets()).map((s) => s.year)).toEqual(['2026-27', '2025-26', '2025-26', '2024-25', '2024-25'])
+    expect((await repo.listSets()).map((s) => s.year)).toEqual([
+      '2026-27', '2025-26', '2025-26', '2024-25', '2024-25', '2023-24', '2022-23', '2022-23', '2021-22', '2021-22',
+    ])
+  })
+})
+
+describe('Cinq sets plus anciens (2021-22 à 2023-24) ajoutés à une application déjà utilisée', () => {
+  const NEW = ['th-2023-24', 'th-2022-23', 'th-2023-legendes', 'th-2021-22', 'th-2021-22-canada']
+  const isNew = (cardId: string) => NEW.includes(cardId.split(':')[0])
+
+  it('chacun inséré une fois, quantités à 0; quantités, notes, épingles et paquets d’avant intacts', async () => {
+    await repo.seedPresetSets(PRESETS.filter((p) => !NEW.includes(p.id)))
+    await repo.applyPresetPatches()
+    await repo.setQuantity('th-2026-27:1', 4)
+    await repo.setQuantity('th-2025-26:87', 3)
+    await repo.setNote('th-2024-25:1', 'coin plié')
+    await repo.setSetPinned('th-2024-25', true)
+    await repo.savePack({ setId: 'th-2026-27', date: '2026-12-01', cardIds: ['th-2026-27:2', 'th-2026-27:3'] })
+    const before = await repo.getSnapshot()
+    const packs = await repo.listPacks()
+
+    // Lancement suivant, avec le double montage de StrictMode.
+    const res = await Promise.all([repo.seedPresetSets(), repo.seedPresetSets()])
+    expect(res.flat().sort()).toEqual([...NEW].sort())
+    await repo.applyPresetPatches()
+    expect(await repo.seedPresetSets()).toEqual([])
+
+    const snap = await repo.getSnapshot()
+    for (const id of NEW) {
+      expect(snap.sets.filter((s) => s.id === id)).toHaveLength(1)
+      expect(snap.cards.filter((c) => c.setId === id)).toHaveLength(PRESETS.find((p) => p.id === id)!.cardCount)
+    }
+    const added = snap.holdings.filter((h) => isNew(h.cardId))
+    expect(added).toHaveLength(278 + 314 + 237 + 314 + 238)
+    expect(added.every((h) => h.quantity === 0)).toBe(true)
+    // Tout ce qui existait est identique, cartes et sets compris.
+    expect(snap.holdings.filter((h) => !isNew(h.cardId))).toEqual(before.holdings)
+    expect(snap.cards.filter((c) => !isNew(c.id))).toEqual(before.cards)
+    expect(snap.sets.filter((s) => !NEW.includes(s.id))).toEqual(before.sets)
+    expect(await repo.listPacks()).toEqual(packs)
+
+    const { collectionsLayout } = await import('../lib/seasons')
+    const l = collectionsLayout(snap.sets)
+    expect(l.season).toBe('2026-27')
+    const inSeason = (x: string) => l.others.find((g) => g.season === x)?.sets.map((s) => s.id).sort()
+    expect(inSeason('2023-24')).toEqual(['th-2023-24'])
+    expect(inSeason('2022-23')).toEqual(['th-2022-23', 'th-2023-legendes'])
+    expect(inSeason('2021-22')).toEqual(['th-2021-22', 'th-2021-22-canada'])
+  })
+})
+
+describe('chargement à la demande des sets préchargés', () => {
+  const spied = () => {
+    const loads: string[] = []
+    const presets: PresetSource[] = PRESETS.map((p) => ({ id: p.id, load: () => (loads.push(p.id), p.load()) }))
+    return { loads, presets }
+  }
+
+  it('insertion : seuls les sets jamais insérés sont chargés', async () => {
+    const { loads, presets } = spied()
+    await repo.seedPresetSets(PRESETS.filter((p) => p.id !== 'th-2021-22'))
+    await repo.deleteSet('th-2024-25-rr')
+    expect(await repo.seedPresetSets(presets)).toEqual(['th-2021-22'])
+    expect(loads).toEqual(['th-2021-22'])
+    await repo.seedPresetSets(presets)
+    expect(loads).toEqual(['th-2021-22'])
+  })
+
+  it('correctifs : seuls les sets touchés et présents sont chargés; rien si tout est à jour', async () => {
+    const { loads, presets } = spied()
+    await repo.seedPresetSets()
+    await repo.setMeta('presetPatchVersion', 3)
+    await repo.applyPresetPatches(presets)
+    expect(loads).toEqual(['th-2026-27'])
+    await repo.applyPresetPatches(presets)
+    expect(loads).toHaveLength(1)
+    await repo.deleteSet('th-2026-27')
+    await repo.setMeta('presetPatchVersion', 3)
+    await repo.applyPresetPatches(presets)
+    expect(loads).toHaveLength(1)
+    expect(await repo.getMeta('presetPatchVersion')).toBe(PRESET_PATCH_VERSION)
+  })
+
+  it('un fichier inaccessible n’empêche pas les autres sets; réessayé au lancement suivant', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const broken = PRESETS.map((p) => (p.id === 'th-2022-23' ? { id: p.id, load: () => Promise.reject(new Error('hors ligne')) } : p))
+    expect(await repo.seedPresetSets(broken)).toEqual(ALL_IDS.filter((id) => id !== 'th-2022-23'))
+    expect(error).toHaveBeenCalledOnce()
+    error.mockRestore()
+    expect(await repo.seedPresetSets()).toEqual(['th-2022-23'])
+  })
+
+  it('sauvegarde importée pendant le chargement d’un correctif : correctifs repris au complet', async () => {
+    await repo.seedPresetSets()
+    const backup = await repo.exportAll()
+    const c = backup.cards.find((x) => x.id === 'th-2025-26-oly:34')!
+    c.player = 'Morgan Reilly'
+    await repo.setMeta('presetPatchVersion', 3)
+    let imported = false
+    const presets = PRESETS.map((p) => ({
+      id: p.id,
+      load: async () => {
+        if (!imported) {
+          imported = true
+          await repo.replaceAll(backup)
+        }
+        return p.load()
+      },
+    }))
+    await repo.applyPresetPatches(presets)
+    expect((await repo.getSnapshot()).cards.find((x) => x.id === c.id)!.player).toBe('Morgan Rielly')
   })
 })
 
@@ -650,7 +771,7 @@ describe('Épingler un set', () => {
         ? { ...p, sections: p.sections.map((s) => (s.id === 'th-2025-26:ai' ? { ...s, odds: '1:8 (À vérifier)' } : s)) }
         : p,
     )
-    await repo.seedPresetSets(old)
+    await repo.seedPresetSets(asLoadable(old))
     await repo.setSetPinned('th-2024-25', true)
     await repo.setSetPinned('th-2025-26', true)
     await repo.setQuantity('th-2024-25:1', 2)
@@ -707,7 +828,7 @@ describe('correctif 4 : confirmations 2026-27', () => {
     const old = PRESET_SETS.map((p) =>
       p.set.id === 'th-2026-27' ? { ...p, cards: p.cards.map((c) => ({ ...c, ...before4[c.id] })) } : p,
     )
-    await repo.seedPresetSets(old)
+    await repo.seedPresetSets(asLoadable(old))
     await repo.setMeta('presetPatchVersion', 3)
     await repo.setQuantity('th-2026-27:13', 2)
     await repo.setQuantity('th-2026-27:2006', 1)
@@ -734,12 +855,13 @@ describe('correctif 4 : confirmations 2026-27', () => {
 describe('cotes sans séparateur de milliers', () => {
   it('correctif 3 : une base au correctif 2 reçoit les nouvelles cotes; quantités intactes', async () => {
     const withCommas = (x: string) => x.replace(/1:(\d+)(\d{3})\b/g, '1:$1,$2')
-    const old = PRESET_SETS.map((p) => ({
+    // Les sets d'avant le correctif 3 (les années plus anciennes sont arrivées ensuite, sans virgules).
+    const old = PRESET_SETS.filter((p) => ['2025-26', '2024-25'].includes(p.set.year)).map((p) => ({
       ...p,
       sections: p.sections.map((s) => (s.odds ? { ...s, odds: withCommas(s.odds) } : s)),
       cards: p.cards.map((c) => (c.details ? { ...c, details: withCommas(c.details) } : c)),
     }))
-    await repo.seedPresetSets(old)
+    await repo.seedPresetSets(asLoadable(old))
     await repo.setMeta('presetPatchVersion', 2)
     await repo.setQuantity('th-2025-26:SA-SC', 2)
     const section = async () => (await repo.getSnapshot()).sections.find((s) => s.id === 'th-2025-26:sj')?.odds

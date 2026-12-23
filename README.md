@@ -20,8 +20,8 @@ npm run build    # production dans dist/
 
 - Premier lancement : les sets Tim Hortons 2025-26 sont déjà chargés. Commence par
   **Ajouter mes cartes** (tes cartes déjà en main, sans paquet), puis **Ouvrir un paquet** au fil des achats.
-- Les corrections de données des sets fournis (`src/data/presets/`) passent par `PRESET_PATCH_VERSION`
-  (voir `src/data/presets/index.ts`) : augmenter ce numéro de 1 à chaque correction.
+- Les corrections de données des sets fournis (`src/data/presets/`) passent par `PRESET_PATCHES`
+  (voir `src/data/presets/index.ts`) : ajouter une ligne (version + 1, sets touchés) à chaque correction.
 
 ## Déployer (GitHub Pages)
 

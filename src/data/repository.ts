@@ -7,7 +7,7 @@ import {
   type Section,
   type Trade,
 } from './db'
-import { PRESET_PATCH_VERSION, PRESET_SETS, PRESET_SET_IDS, type PresetSet } from './presets'
+import { PRESET_PATCHES, PRESET_SET_IDS, PRESETS, type PresetPatch, type PresetSet, type PresetSource } from './presets'
 import { BACKUP_APP_ID, BACKUP_VERSION, type BackupData, type BackupFile } from './backup'
 import { normalizeNumber } from '../lib/cardNumber'
 import { formatOdds, classifyPack, countIds, tradeDelta, type PackEntryKind } from '../lib/collection'
@@ -52,7 +52,7 @@ export type MetaKey =
   | 'lastSetId'
   /** Sets préchargés déjà insérés une fois : jamais réinsérés, même archivés ou supprimés. */
   | 'seededPresetSetIds'
-  /** Dernière version de corrections des sets préchargés appliquée (voir PRESET_PATCH_VERSION). */
+  /** Dernière version de corrections des sets préchargés appliquée (voir PRESET_PATCHES). */
   | 'presetPatchVersion'
   /** Jalons déjà fêtés (identifiants). Absent = premier lancement : tout marquer comme vu, sans fête. */
   | 'seenMilestones'
@@ -82,13 +82,13 @@ export interface Repository {
    * Insère chaque set préchargé jamais inséré (un set = une transaction), puis le note
    * dans `seededPresetSetIds`. Renvoie les identifiants ajoutés.
    */
-  seedPresetSets(presets?: readonly PresetSet[]): Promise<string[]>
+  seedPresetSets(presets?: readonly PresetSource[]): Promise<string[]>
   /**
    * Si `presetPatchVersion` est plus vieux que `version`, recopie joueur, équipe, détails,
    * orthographes et cotes des presets sur les cartes et sections déjà en base (par identifiant).
    * Ne touche jamais aux quantités. Renvoie le nombre de cartes et sections modifiées.
    */
-  applyPresetPatches(presets?: readonly PresetSet[], version?: number): Promise<number>
+  applyPresetPatches(presets?: readonly PresetSource[], patches?: readonly PresetPatch[]): Promise<number>
 
   // Possession
   setQuantity(cardId: string, quantity: number): Promise<void>
@@ -348,10 +348,22 @@ export class DexieRepository implements Repository {
   }
 
   /* Sets préchargés */
-  async seedPresetSets(presets: readonly PresetSet[] = PRESET_SETS) {
+  async seedPresetSets(presets: readonly PresetSource[] = PRESETS) {
     const { db } = this
     const added: string[] = []
-    for (const preset of presets) {
+    const known = new Set(((await db.meta.get('seededPresetSetIds'))?.value as string[] | undefined) ?? [])
+    // Seuls les sets jamais insérés sont chargés. Hors transaction : IndexedDB la fermerait pendant l'attente.
+    const loaded = await Promise.all(
+      presets.filter((p) => !known.has(p.id)).map((p) =>
+        p.load().catch((e: unknown) => {
+          // Fichier inaccessible (réseau) : on réessaiera au prochain lancement, sans bloquer les autres sets.
+          console.error(`Set préchargé non chargé : ${p.id}`, e)
+          return undefined
+        }),
+      ),
+    )
+    for (const preset of loaded) {
+      if (!preset) continue
       // Une transaction par set : IndexedDB met en file deux appels simultanés (StrictMode, deux onglets),
       // le second voit l'identifiant déjà noté et ne fait rien.
       const inserted = await db.transaction('rw', [db.sets, db.sections, db.cards, db.holdings, db.meta], async () => {
@@ -378,14 +390,27 @@ export class DexieRepository implements Repository {
     return added
   }
 
-  async applyPresetPatches(presets: readonly PresetSet[] = PRESET_SETS, version = PRESET_PATCH_VERSION) {
+  async applyPresetPatches(
+    presets: readonly PresetSource[] = PRESETS,
+    patches: readonly PresetPatch[] = PRESET_PATCHES,
+  ): Promise<number> {
     const { db } = this
+    const version = Math.max(0, ...patches.map((p) => p.version))
+    const readVersion = async () => ((await db.meta.get('presetPatchVersion'))?.value as number | undefined) ?? 0
+    const before = await readVersion()
+    if (before >= version) return 0
+    // Seuls les sets touchés par les correctifs manquants, et présents dans la base, sont chargés (hors transaction).
+    const touched = new Set(patches.filter((p) => p.version > before).flatMap((p) => p.sets))
+    const targets: PresetSet[] = []
+    for (const p of presets) if (touched.has(p.id) && (await db.sets.get(p.id))) targets.push(await p.load())
     // Pas de table holdings dans la transaction : les quantités ne peuvent pas être touchées.
     const changed = await db.transaction('rw', [db.sections, db.cards, db.meta], async () => {
-      const current = ((await db.meta.get('presetPatchVersion'))?.value as number | undefined) ?? 0
+      const current = await readVersion()
       if (current >= version) return 0
+      // Une sauvegarde a été importée pendant le chargement : la liste des sets à corriger a changé.
+      if (current !== before) return undefined
       let n = 0
-      for (const preset of presets) {
+      for (const preset of targets) {
         const oldCards = new Map(
           (await db.cards.bulkGet(preset.cards.map((c) => c.id))).filter((c): c is Card => !!c).map((c) => [c.id, c]),
         )
@@ -416,6 +441,7 @@ export class DexieRepository implements Repository {
       await db.meta.put({ key: 'presetPatchVersion', value: version })
       return n
     })
+    if (changed === undefined) return this.applyPresetPatches(presets, patches)
     if (changed) this.emit()
     return changed
   }

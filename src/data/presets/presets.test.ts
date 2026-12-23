@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { PRESET_SETS } from '.'
+import { FEATURED_PRESET_ID, PRESET_PATCHES, PRESET_SET_IDS, PRESETS } from '.'
+import { loadAllPresets } from './testing'
+import { TIM_HORTONS_2023_24 } from './2023-24-tim-hortons'
+import { TIM_HORTONS_2022_23 } from './2022-23-tim-hortons'
+import { TIM_HORTONS_2023_LEGENDES } from './2023-tim-hortons-legendes'
+import { TIM_HORTONS_2021_22 } from './2021-22-tim-hortons'
+import { TIM_HORTONS_2021_22_CANADA } from './2021-22-tim-hortons-canada'
 import { TIM_HORTONS_2026_27 } from './2026-27-tim-hortons'
 import { TIM_HORTONS_2025_26 } from './2025-26-tim-hortons'
 import { TIM_HORTONS_2025_26_OLYMPIQUE } from './2025-26-tim-hortons-olympique'
@@ -8,6 +14,8 @@ import { TIM_HORTONS_2024_25_RR } from './2024-25-tim-hortons-retrospective'
 import type { PresetSet } from './build'
 import { normalizeNumber } from '../../lib/cardNumber'
 import { sortCards } from '../../lib/collection'
+
+const PRESET_SETS = await loadAllPresets()
 
 const counts = (p: PresetSet) =>
   Object.fromEntries(p.sections.map((s) => [s.name, p.cards.filter((c) => c.sectionId === s.id).length]))
@@ -175,8 +183,131 @@ describe('Tim Hortons Recrues rétrospectives 2024-25 : nombre de cartes par sec
   })
 })
 
+/** « Section → [nombre de cartes, cote] », dans l'ordre du fichier. */
+const contents = (p: PresetSet) =>
+  Object.fromEntries(p.sections.map((s) => [s.name, [p.cards.filter((c) => c.sectionId === s.id).length, s.odds]]))
+const cardOf = (p: PresetSet, n: string) => p.cards.find((c) => c.number === n)!
+
+describe('sets plus anciens : nombre de cartes et cotes par section (sources)', () => {
+  it('Tim Hortons 2023-24', () => {
+    expect(contents(TIM_HORTONS_2023_24)).toEqual({
+      Base: [120, undefined],
+      'Hockey Triumphs': [18, '1:3'],
+      'Superstar Showcase': [18, '1:4'],
+      'Net Keepers': [18, '1:7'],
+      'Point Leaders': [18, '1:8'],
+      'InMotion Phenoms': [18, '1:12'],
+      'Symmetry Standouts': [18, '1:24'],
+      'Ice Gems': [6, '1:80'],
+      'Hommage à Wayne Gretzky': [1, '1:12000'],
+      'Premier choix au repêchage': [1, '1:12000'],
+      'NHL Jersey Relics': [18, '1:1800'],
+      'NHL Signatures': [15, '1:7200'],
+      'NHL Jersey Relics Autographs': [6, '1:106134'],
+      'Superstars Signature': [2, '1:159200'],
+      'Timbits Autographs': [1, '1:159200'],
+    })
+    expect(cardOf(TIM_HORTONS_2023_24, 'DP-1')).toMatchObject({ player: 'Connor Bedard', team: 'Chicago Blackhawks' })
+    expect(cardOf(TIM_HORTONS_2023_24, 'MP-1').player).toBe('Cale Makar')
+    expect(cardOf(TIM_HORTONS_2023_24, '78')).toMatchObject({ player: 'Morgan Rielly', aliases: ['Morgan Reilly'] })
+  })
+  it('Tim Hortons Légendes 2023 (saison 2022-23)', () => {
+    expect(TIM_HORTONS_2023_LEGENDES.set.year).toBe('2022-23')
+    expect(contents(TIM_HORTONS_2023_LEGENDES)).toEqual({
+      Base: [100, undefined],
+      'Record Books': [15, '1:3'],
+      'Championship Resume': [15, '1:4'],
+      'Canvas Legends': [15, '1:6'],
+      Trendsetters: [15, '1:8'],
+      'Legendary Celebrations': [15, '1:24'],
+      "World's Best": [5, '1:100'],
+      'Legends Jersey Relics': [18, '1:5000'],
+      'Legends Autographs': [15, '1:7200'],
+      'Legends Showcase Signatures': [15, '1:30196'],
+      'Legends Autograph Jersey Relics': [6, '1:89151'],
+      'Legends Signatures': [3, '1:94544'],
+    })
+    for (const n of ['18', '20', '53']) expect(cardOf(TIM_HORTONS_2023_LEGENDES, n).team).toBe('Los Angeles Kings')
+    expect(cardOf(TIM_HORTONS_2023_LEGENDES, 'AJ-LM').details).toContain('à vérifier')
+  })
+  it('Tim Hortons 2022-23', () => {
+    expect(contents(TIM_HORTONS_2022_23)).toEqual({
+      Base: [120, undefined],
+      'Red Die-Cuts': [42, '1:4'],
+      'Hockey Triumphs': [18, '1:5'],
+      'Superstar Showcase': [18, '1:6'],
+      'Gold Etchings': [18, '1:8'],
+      'Spectrum Standouts': [18, '1:9'],
+      'InMotion Phenoms': [18, '1:12'],
+      'Flow of Time': [18, '1:24'],
+      'Hommage à Wayne Gretzky': [1, '1:12000'],
+      'Premier choix au repêchage': [1, '1:12000'],
+      'NHL Jersey Relics': [18, '1:1800'],
+      'NHL Signatures': [15, '1:7200'],
+      'NHL Jersey Relics Autographs': [6, '1:125867'],
+      'Superstar Signatures': [2, '1:188800'],
+      'Timbits Autographs': [1, '1:188800'],
+    })
+    expect(cardOf(TIM_HORTONS_2022_23, 'J-IB').player).toBe("Ryan O'Reilly")
+  })
+  it('Tim Hortons 2021-22 (base de 125 cartes)', () => {
+    expect(contents(TIM_HORTONS_2021_22)).toEqual({
+      Base: [125, undefined],
+      'Red Die-Cuts': [50, '1:4'],
+      'Photo Finish': [15, '1:5'],
+      'Superstar Showcase': [15, '1:6'],
+      'Gold Etchings': [15, '1:8'],
+      'NHL Canvas': [15, '1:9'],
+      ProMotion: [15, '1:12'],
+      'Hockey Heroes': [20, '1:24'],
+      'Hommage à Wayne Gretzky': [1, '1:12000'],
+      'Premier choix au repêchage': [1, '1:12000'],
+      'NHL Jersey Relics': [18, '1:1800'],
+      'NHL Signatures': [15, '1:7200'],
+      'NHL Jersey Relics Autographs': [6, '1:121365'],
+      'Superstars Signature': [2, '1:182048'],
+      'Timbits Autographs': [1, '1:182048'],
+    })
+    // Erreurs de Checklist Center corrigées avec les autres sources.
+    expect(cardOf(TIM_HORTONS_2021_22, 'PP-10')).toMatchObject({ player: 'Andrei Svechnikov', team: 'Carolina Hurricanes' })
+    expect(cardOf(TIM_HORTONS_2021_22, '42').team).toBe('Vegas Golden Knights')
+    expect(cardOf(TIM_HORTONS_2021_22, 'H-14').team).toBe('New York Islanders')
+    expect(cardOf(TIM_HORTONS_2021_22, 'DP-LR').player).toBe('Lucas Raymond')
+  })
+  it('Tim Hortons Équipe Canada 2021-22', () => {
+    expect(contents(TIM_HORTONS_2021_22_CANADA)).toEqual({
+      Base: [100, undefined],
+      'Championship Medals': [15, '1:2.5'],
+      "Canada's Captains": [15, '1:4'],
+      'Canada Moments Canvas': [15, '1:6'],
+      'Program of Excellence Heroes': [15, '1:8'],
+      'Team Canada Trios': [15, '1:24'],
+      'Timbits to Team Canada': [5, '1:100'],
+      'Team Canada Jersey Relics': [18, '1:1800'],
+      'Team Canada Signatures': [15, '1:7200'],
+      'Maple Leaf Forever Autographs': [15, '1:38699'],
+      'Team Canada Autograph Jersey Relics': [6, '1:38699'],
+      'Team Canada Signatures Crosby / MacKinnon': [4, '1:66722'],
+    })
+    expect(TIM_HORTONS_2021_22_CANADA.cards.every((c) => c.team === 'Équipe Canada')).toBe(true)
+    expect(cardOf(TIM_HORTONS_2021_22_CANADA, '1999').player).toBe('Brendan Gallagher')
+  })
+})
+
+it('fiches légères (index.ts) : identiques au contenu de chaque fichier', () => {
+  expect(PRESETS.map((p) => ({ id: p.id, name: p.name, year: p.year, featured: p.featured, cardCount: p.cardCount }))).toEqual(
+    PRESET_SETS.map((p) => ({ id: p.set.id, name: p.set.name, year: p.set.year, featured: p.featured, cardCount: p.cards.length })),
+  )
+  expect(FEATURED_PRESET_ID).toBe('th-2026-27')
+})
+
+it('correctifs : versions croissantes, sets existants', () => {
+  expect(PRESET_PATCHES.map((p) => p.version)).toEqual(PRESET_PATCHES.map((_, i) => i + 1))
+  for (const p of PRESET_PATCHES) for (const id of p.sets) expect(PRESET_SET_IDS).toContain(id)
+})
+
 it('équipes : aucune coquille connue, « / » toujours entouré d’espaces', () => {
-  for (const p of PRESET_SETS) for (const c of p.cards) expect(c.team ?? '').not.toMatch(/Forst|\S\/|\/\S/)
+  for (const p of PRESET_SETS) for (const c of p.cards) expect(c.team ?? '').not.toMatch(/Forst|Angels|Lightnings|Canadians|Nationals|Washington Ovechkin|\S\/|\/\S/)
 })
 
 it('un seul set vedette, toujours Tim Hortons 2026-27', () => {
@@ -213,5 +344,16 @@ describe.each(PRESET_SETS.map((p) => [p.set.name, p] as const))('%s', (_name, p)
 
 it('identifiants de sets uniques', () => {
   const ids = PRESET_SETS.map((p) => p.set.id)
-  expect(ids).toEqual(['th-2026-27', 'th-2025-26', 'th-2025-26-oly', 'th-2024-25', 'th-2024-25-rr'])
+  expect(ids).toEqual([
+    'th-2026-27',
+    'th-2025-26',
+    'th-2025-26-oly',
+    'th-2024-25',
+    'th-2024-25-rr',
+    'th-2023-24',
+    'th-2022-23',
+    'th-2023-legendes',
+    'th-2021-22',
+    'th-2021-22-canada',
+  ])
 })

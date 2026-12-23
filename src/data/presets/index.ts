@@ -116,7 +116,7 @@ export interface PresetPatch {
 
 /**
  * Corrections de données des sets préchargés. AJOUTER une ligne (version + 1, sets touchés) chaque fois
- * qu'un nom, une équipe, des détails, des orthographes ou une cote changent dans un preset déjà publié :
+ * qu'un nom, une équipe, des détails, des orthographes, une cote ou une note de section changent dans un preset déjà publié :
  * au prochain lancement, Repository.applyPresetPatches recopie ces champs sur les cartes et sections
  * déjà insérées (par identifiant fixe), sans jamais toucher aux quantités.
  */
@@ -132,4 +132,7 @@ export const PRESET_PATCHES: readonly PresetPatch[] = [
   // 2026-27 : #13 Sam Reinhart et #75 Tom Wilson confirmés (« À vérifier » retiré); FL-12 et Timbits
   // « 2006 » Seth Jarvis à Carolina; numéro « 2006 » confirmé, détails « Photo d'enfance (Timbits) ».
   { version: 4, sets: ['th-2026-27'] },
+  // Sets plus anciens : « Numéro à vérifier » retiré quand le code suit les initiales, note de section
+  // « Numéros déduits des initiales » là où aucun code n'est confirmé, sources uniques signalées.
+  { version: 5, sets: ['th-2023-24', 'th-2023-legendes', 'th-2022-23', 'th-2021-22'] },
 ]

@@ -10,7 +10,8 @@
  * - PP-10 : Andrei Svechnikov, pas Andrei Vasilevskiy (Beckett, Coast, cartes en vente);
  * - équipes : Pietrangelo (42, C-10) Vegas, Grubauer (PF-14) Colorado, Barzal (H-14) Islanders, Mantha (S-AM) Washington,
  *   Roslovic (S-JR) Columbus, Ovechkin (DC-35, C-5) Washington Capitals.
- * Codes J- : TCDb. Codes S- confirmés : S-JK, S-MG, S-MI. Les autres S- et les SJ- suivent les initiales : « Numéro à vérifier ».
+ * Codes J- : TCDb. Codes S- confirmés : S-JK, S-MG, S-MI. Les autres S- suivent les initiales
+ * (S-MI, J.T. Miller, fait exception : S-JM irait aussi à Josh Morrissey). Aucun code SJ- ni SA- confirmé : note sur ces sections.
  * La base compte 125 cartes (120 les années suivantes). Exclus : les cartes-prix (Instant Win).
  * 314 cartes.
  */
@@ -442,21 +443,21 @@ export const TIM_HORTONS_2021_22 = buildPreset({
       kind: 'autograph',
       odds: '1:7200',
       cards: [
-        ['S-AM', 'Anthony Mantha', WSH, 'Autographe · Numéro à vérifier'],
-        ['S-BB', 'Brock Boeser', VAN, 'Autographe · Numéro à vérifier'],
-        ['S-CM', 'Cale Makar', COL, 'Autographe · Numéro à vérifier'],
-        ['S-DB', 'Drake Batherson', OTT, 'Autographe · Numéro à vérifier'],
-        ['S-EL', 'Elias Lindholm', CGY, 'Autographe · Numéro à vérifier'],
+        ['S-AM', 'Anthony Mantha', WSH, 'Autographe'],
+        ['S-BB', 'Brock Boeser', VAN, 'Autographe'],
+        ['S-CM', 'Cale Makar', COL, 'Autographe'],
+        ['S-DB', 'Drake Batherson', OTT, 'Autographe'],
+        ['S-EL', 'Elias Lindholm', CGY, 'Autographe'],
         ['S-JK', 'Jesperi Kotkaniemi', MTL, 'Autographe'],
-        ['S-JM', 'Josh Morrissey', WPG, 'Autographe · Numéro à vérifier'],
-        ['S-JR', 'Jack Roslovic', CBJ, 'Autographe · Numéro à vérifier'],
+        ['S-JM', 'Josh Morrissey', WPG, 'Autographe'],
+        ['S-JR', 'Jack Roslovic', CBJ, 'Autographe'],
         ['S-MG', 'Mark Giordano', CGY, 'Autographe'],
         ['S-MI', 'J.T. Miller', VAN, 'Autographe'],
-        ['S-MM', 'Mitch Marner', TOR, 'Autographe · Numéro à vérifier'],
-        ['S-NS', 'Nick Suzuki', MTL, 'Autographe · Numéro à vérifier'],
-        ['S-TC', 'Thomas Chabot', OTT, 'Autographe · Numéro à vérifier'],
-        ['S-TS', 'Tyler Seguin', DAL, 'Autographe · Numéro à vérifier'],
-        ['S-ZH', 'Zach Hyman', TOR, 'Autographe · Numéro à vérifier'],
+        ['S-MM', 'Mitch Marner', TOR, 'Autographe'],
+        ['S-NS', 'Nick Suzuki', MTL, 'Autographe'],
+        ['S-TC', 'Thomas Chabot', OTT, 'Autographe'],
+        ['S-TS', 'Tyler Seguin', DAL, 'Autographe'],
+        ['S-ZH', 'Zach Hyman', TOR, 'Autographe'],
       ],
     },
     {
@@ -464,13 +465,14 @@ export const TIM_HORTONS_2021_22 = buildPreset({
       name: 'NHL Jersey Relics Autographs',
       kind: 'autograph',
       odds: '1:121365',
+      note: 'Numéros déduits des initiales',
       cards: [
-        ['SJ-BG', 'Brendan Gallagher', MTL, 'Autographe · chandail · Numéro à vérifier'],
-        ['SJ-BH', 'Bo Horvat', VAN, 'Autographe · chandail · Numéro à vérifier'],
-        ['SJ-CH', 'Connor Hellebuyck', WPG, 'Autographe · chandail · Numéro à vérifier'],
-        ['SJ-JT', 'John Tavares', TOR, 'Autographe · chandail · Numéro à vérifier'],
-        ['SJ-LD', 'Leon Draisaitl', EDM, 'Autographe · chandail · Numéro à vérifier'],
-        ['SJ-MT', 'Matthew Tkachuk', CGY, 'Autographe · chandail · Numéro à vérifier'],
+        ['SJ-BG', 'Brendan Gallagher', MTL, 'Autographe · chandail'],
+        ['SJ-BH', 'Bo Horvat', VAN, 'Autographe · chandail'],
+        ['SJ-CH', 'Connor Hellebuyck', WPG, 'Autographe · chandail'],
+        ['SJ-JT', 'John Tavares', TOR, 'Autographe · chandail'],
+        ['SJ-LD', 'Leon Draisaitl', EDM, 'Autographe · chandail'],
+        ['SJ-MT', 'Matthew Tkachuk', CGY, 'Autographe · chandail'],
       ],
     },
     {
@@ -478,9 +480,10 @@ export const TIM_HORTONS_2021_22 = buildPreset({
       name: 'Superstars Signature',
       kind: 'autograph',
       odds: '1:182048',
+      note: 'Numéros déduits des initiales',
       cards: [
-        ['SA-NM', 'Nathan MacKinnon', COL, 'Autographe · 100 exemplaires · 1:182048 · Numéro à vérifier'],
-        ['SA-SC', 'Sidney Crosby', PIT, 'Autographe · 87 exemplaires · 1:209251 · Numéro à vérifier'],
+        ['SA-NM', 'Nathan MacKinnon', COL, 'Autographe · 100 exemplaires · 1:182048'],
+        ['SA-SC', 'Sidney Crosby', PIT, 'Autographe · 87 exemplaires · 1:209251'],
       ],
     },
     {

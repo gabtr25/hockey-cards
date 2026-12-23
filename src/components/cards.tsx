@@ -44,8 +44,8 @@ export function NewDoubleChip({ kind }: { kind: 'new' | 'double' }) {
   )
 }
 
-/** Type de section, cote et badge doré si rare. */
-export function SectionMeta({ section }: { section: Pick<Section, 'kind' | 'odds'> }) {
+/** Type de section, cote, badge doré si rare et remarque de la section. */
+export function SectionMeta({ section }: { section: Pick<Section, 'kind' | 'odds' | 'note'> }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
       {section.kind !== 'base' && <Badge tone="neutral">{t.kinds[section.kind]}</Badge>}
@@ -56,6 +56,7 @@ export function SectionMeta({ section }: { section: Pick<Section, 'kind' | 'odds
           {t.status.rare}
         </Badge>
       )}
+      {section.note && <span className="text-[0.9rem] text-ink-2">{section.note}</span>}
     </span>
   )
 }

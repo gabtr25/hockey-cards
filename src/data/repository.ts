@@ -428,10 +428,12 @@ export class DexieRepository implements Repository {
         const sections: Section[] = []
         for (const def of preset.sections) {
           const old = await db.sections.get(def.id)
-          if (!old || old.setId !== def.setId || old.odds === def.odds) continue
+          if (!old || old.setId !== def.setId || (old.odds === def.odds && old.note === def.note)) continue
           const next = { ...old }
           if (def.odds === undefined) delete next.odds
           else next.odds = def.odds
+          if (def.note === undefined) delete next.note
+          else next.note = def.note
           sections.push(next)
         }
         await db.cards.bulkPut(cards)

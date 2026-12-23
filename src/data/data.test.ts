@@ -713,15 +713,16 @@ describe('chargement à la demande des sets préchargés', () => {
     const { loads, presets } = spied()
     await repo.seedPresetSets()
     await repo.setMeta('presetPatchVersion', 3)
-    await repo.applyPresetPatches(presets)
+    const upTo4 = PRESET_PATCHES.filter((p) => p.version <= 4)
+    await repo.applyPresetPatches(presets, upTo4)
     expect(loads).toEqual(['th-2026-27'])
-    await repo.applyPresetPatches(presets)
+    await repo.applyPresetPatches(presets, upTo4)
     expect(loads).toHaveLength(1)
     await repo.deleteSet('th-2026-27')
     await repo.setMeta('presetPatchVersion', 3)
-    await repo.applyPresetPatches(presets)
+    await repo.applyPresetPatches(presets, upTo4)
     expect(loads).toHaveLength(1)
-    expect(await repo.getMeta('presetPatchVersion')).toBe(PRESET_PATCH_VERSION)
+    expect(await repo.getMeta('presetPatchVersion')).toBe(4)
   })
 
   it('un fichier inaccessible n’empêche pas les autres sets; réessayé au lancement suivant', async () => {
@@ -752,6 +753,39 @@ describe('chargement à la demande des sets préchargés', () => {
     }))
     await repo.applyPresetPatches(presets)
     expect((await repo.getSnapshot()).cards.find((x) => x.id === c.id)!.player).toBe('Morgan Rielly')
+  })
+})
+
+describe('note de section', () => {
+  const noteOf = async (r: DexieRepository) => (await r.getSetContent('th-2021-22'))!.sections.find((s) => s.id === 'th-2021-22:sj')?.note
+  const NOTE = 'Numéros déduits des initiales'
+
+  it('gardée à l’enregistrement du set et dans une sauvegarde; type validé', async () => {
+    await repo.seedPresetSets()
+    expect(await noteOf(repo)).toBe(NOTE)
+    const c = (await repo.getSetContent('th-2021-22'))!
+    await repo.saveSetContent({
+      set: { ...c.set, notes: 'Cartable vert' },
+      sections: c.sections.map((s) => ({ ...s, key: s.id })),
+      cards: c.cards.map((x) => ({ ...x, sectionKey: x.sectionId })),
+    })
+    expect(await noteOf(repo)).toBe(NOTE)
+    const backup = await repo.exportAll()
+    expect(validateBackup(backup).ok).toBe(true)
+    const other = new DexieRepository(new CardsDB(`test-note-${n++}`))
+    await other.replaceAll(backup)
+    expect(await noteOf(other)).toBe(NOTE)
+    const bad = structuredClone(backup)
+    ;(bad.sections[0] as unknown as Record<string, unknown>).note = 3
+    expect(validateBackup(bad).ok).toBe(false)
+  })
+
+  it('un correctif peut la retirer', async () => {
+    await repo.seedPresetSets()
+    const p = PRESET_SETS.find((x) => x.set.id === 'th-2021-22')!
+    const confirmed = { ...p, sections: p.sections.map(({ note: _n, ...s }) => (void _n, s)) }
+    await repo.applyPresetPatches(asLoadable([confirmed]), [{ version: PRESET_PATCH_VERSION + 1, sets: ['th-2021-22'] }])
+    expect(await noteOf(repo)).toBeUndefined()
   })
 })
 
@@ -846,9 +880,87 @@ describe('correctif 4 : confirmations 2026-27', () => {
     expect(card('2006').details).toBe("Autographe · Photo d'enfance (Timbits) · 100 exemplaires")
     expect(card('J-AS').details).toBe('Chandail · À vérifier')
     expect(snap.holdings).toEqual(holdings)
-    expect(await repo.getMeta('presetPatchVersion')).toBe(4)
+    expect(await repo.getMeta('presetPatchVersion')).toBe(PRESET_PATCH_VERSION)
     // Relancer : rien à refaire.
     expect(await repo.applyPresetPatches()).toBe(0)
+  })
+})
+
+describe('correctif 5 : notes « à vérifier » des sets plus anciens', () => {
+  // Cartes publiées avec « · Numéro à vérifier » à la fin des détails (déploiement du 22 décembre 2026).
+  const numberNotes: Record<string, string> = {
+    'th-2023-24':
+      'J-AE J-BB J-BT J-BW J-CM J-CP J-EP J-JM J-JN J-JT J-MM J-RN J-WN S-AT S-CJ S-DB S-DP S-EB S-GV S-JM S-JS S-NE S-ST SJ-JE SJ-JH SJ-JM SJ-KC SJ-MB SJ-ZH SA-NM SA-SC',
+    'th-2023-legendes':
+      'A-AM A-BB A-BH A-DG A-DH A-DP A-JG A-JH A-KS A-LR A-MR A-RE A-RW LSS-AB LSS-AJ LSS-BP LSS-CC LSS-CP LSS-DG LSS-FM LSS-HW LSS-JB LSS-PF LSS-PL LSS-RV LSS-TL AJ-DG AJ-DH AJ-HW AJ-LR AJ-PC',
+    'th-2022-23':
+      'SA-NM',
+    'th-2021-22':
+      'S-AM S-BB S-CM S-DB S-EL S-JM S-JR S-MM S-NS S-TC S-TS S-ZH SJ-BG SJ-BH SJ-CH SJ-JT SJ-LD SJ-MT SA-NM SA-SC',
+  }
+  // Autres détails publiés avant le correctif 5.
+  const otherDetails: Record<string, string> = {
+    'th-2023-24:S-AN': 'Autographe · Numéro à vérifier · Équipe à vérifier',
+    'th-2023-legendes:AJ-LM': 'Autographe · chandail · Numéro et joueur à vérifier',
+    'th-2023-legendes:LS-ML': 'Autographe · 66 exemplaires · 1:141831 · Numéro à vérifier',
+    'th-2023-legendes:LS-PR': 'Autographe · 33 exemplaires · 1:283661 · Numéro à vérifier',
+    'th-2023-legendes:LS-WG': 'Autographe · 99 exemplaires · 1:94544 · Numéro à vérifier',
+    'th-2022-23:DP-1': 'Échange postal · 1 573 exemplaires',
+  }
+  const PATCHED = ['th-2023-24', 'th-2023-legendes', 'th-2022-23', 'th-2021-22']
+  const noted = new Set(Object.entries(numberNotes).flatMap(([id, nums]) => nums.split(' ').map((x) => `${id}:${x}`)))
+  const published = PRESET_SETS.map((p) =>
+    PATCHED.includes(p.set.id)
+      ? {
+          ...p,
+          sections: p.sections.map(({ note: _n, ...s }) => (void _n, s)),
+          cards: p.cards.map((c) => ({
+            ...c,
+            ...(noted.has(c.id) ? { details: `${c.details} · Numéro à vérifier` } : {}),
+            ...(otherDetails[c.id] ? { details: otherDetails[c.id] } : {}),
+          })),
+        }
+      : p,
+  )
+
+  it('une base déjà remplie est nettoyée, quantités intactes; relancer ne change rien', async () => {
+    await repo.seedPresetSets(asLoadable(published))
+    await repo.setMeta('presetPatchVersion', 4)
+    await repo.setQuantity('th-2023-24:S-MC', 2)
+    await repo.setQuantity('th-2023-legendes:AJ-LM', 1)
+    await repo.setQuantity('th-2022-23:DP-1', 3)
+    await repo.setQuantity('th-2021-22:1', 4)
+    await repo.setQuantity('th-2026-27:1', 5)
+    await repo.setNote('th-2021-22:1', 'Coin plié')
+    await repo.setSetPinned('th-2021-22', true)
+    const before = await repo.getSnapshot()
+    expect(before.cards.filter((c) => c.details?.includes('Numéro à vérifier'))).toHaveLength(89)
+
+    const sections = PRESET_SETS.flatMap((p) => p.sections).filter((s) => s.note).length
+    expect(await repo.applyPresetPatches()).toBe(noted.size + Object.keys(otherDetails).length + sections)
+    const after = await repo.getSnapshot()
+    // Cartes et sections identiques à celles d'une nouvelle installation.
+    const byId = <T extends { id: string }>(rows: T[]) => new Map(rows.map((r) => [r.id, r]))
+    expect(byId(after.cards)).toEqual(byId(PRESET_SETS.flatMap((p) => p.cards)))
+    expect(byId(after.sections)).toEqual(byId(PRESET_SETS.flatMap((p) => p.sections)))
+    expect(after.holdings).toEqual(before.holdings)
+    expect(after.sets).toEqual(before.sets)
+    expect(await repo.getMeta('presetPatchVersion')).toBe(5)
+
+    // Deuxième lancement, puis correctif forcé une deuxième fois : aucune écriture.
+    expect(await repo.applyPresetPatches()).toBe(0)
+    await repo.setMeta('presetPatchVersion', 4)
+    expect(await repo.applyPresetPatches()).toBe(0)
+    expect(await repo.getSnapshot()).toEqual(after)
+  })
+
+  it('ne charge que les quatre sets touchés', async () => {
+    await repo.seedPresetSets(asLoadable(published))
+    await repo.setMeta('presetPatchVersion', 4)
+    const loaded: string[] = []
+    const spies = PRESETS.map((p) => ({ ...p, load: () => (loaded.push(p.id), p.load()) }))
+    await repo.applyPresetPatches(spies)
+    expect(loaded.sort()).toEqual([...PATCHED].sort())
   })
 })
 

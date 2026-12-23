@@ -7,8 +7,9 @@
  * - SportsCardChecklist (numéros) et Canadian Hockey Cards (codes imprimés) : https://www.canadianhockeycards.com/TH2324_Tim_Hortons.htm
  * - Cotes des cartes d'échange (absentes de Checklist Center) : TCDb et Cardboard Connection.
  * Les listes publiées ne donnent pas les codes imprimés des autographes et des chandails.
- * Codes confirmés par des cartes vues : J-BM, J-CH, J-EL, J-LD, J-NS, S-MC, S-PK, S-TT, DP-1. Les autres suivent les initiales
- * (l'ordre de Checklist Center les confirme) et portent « Numéro à vérifier ».
+ * Codes confirmés par des cartes vues : J-BM, J-CH, J-EL, J-LD, J-NS, S-MC, S-PK, S-TT, DP-1. Les autres suivent les mêmes
+ * initiales (l'ordre de Checklist Center les confirme). S-TO (Toffoli) ne les suit pas : « Numéro à vérifier ».
+ * Aucun code SJ- ni SA- confirmé : note sur ces deux sections.
  * Équipes telles que publiées (ex. Timo Meier : New Jersey en base, San Jose sur HT-17).
  * 278 cartes.
  */
@@ -377,24 +378,24 @@ export const TIM_HORTONS_2023_24 = buildPreset({
       kind: 'memorabilia',
       odds: '1:1800',
       cards: [
-        ['J-AE', 'Aaron Ekblad', FLA, 'Chandail · Numéro à vérifier'],
-        ['J-BB', 'Brock Boeser', VAN, 'Chandail · Numéro à vérifier'],
+        ['J-AE', 'Aaron Ekblad', FLA, 'Chandail'],
+        ['J-BB', 'Brock Boeser', VAN, 'Chandail'],
         ['J-BM', 'Brad Marchand', BOS, 'Chandail'],
-        ['J-BT', 'Brady Tkachuk', OTT, 'Chandail · Numéro à vérifier'],
-        ['J-BW', 'Blake Wheeler', WPG, 'Chandail · Numéro à vérifier'],
+        ['J-BT', 'Brady Tkachuk', OTT, 'Chandail'],
+        ['J-BW', 'Blake Wheeler', WPG, 'Chandail'],
         ['J-CH', 'Connor Hellebuyck', WPG, 'Chandail'],
-        ['J-CM', 'Connor McDavid', EDM, 'Chandail · Numéro à vérifier'],
-        ['J-CP', 'Carey Price', MTL, 'Chandail · Numéro à vérifier'],
+        ['J-CM', 'Connor McDavid', EDM, 'Chandail'],
+        ['J-CP', 'Carey Price', MTL, 'Chandail'],
         ['J-EL', 'Elias Lindholm', CGY, 'Chandail'],
-        ['J-EP', 'Elias Pettersson', VAN, 'Chandail · Numéro à vérifier'],
-        ['J-JM', 'Jacob Markstrom', CGY, 'Chandail · Numéro à vérifier'],
-        ['J-JN', 'Josh Norris', OTT, 'Chandail · Numéro à vérifier'],
-        ['J-JT', 'Jonathan Toews', CHI, 'Chandail · Numéro à vérifier'],
+        ['J-EP', 'Elias Pettersson', VAN, 'Chandail'],
+        ['J-JM', 'Jacob Markstrom', CGY, 'Chandail'],
+        ['J-JN', 'Josh Norris', OTT, 'Chandail'],
+        ['J-JT', 'Jonathan Toews', CHI, 'Chandail'],
         ['J-LD', 'Leon Draisaitl', EDM, 'Chandail'],
-        ['J-MM', 'Mitch Marner', TOR, 'Chandail · Numéro à vérifier'],
+        ['J-MM', 'Mitch Marner', TOR, 'Chandail'],
         ['J-NS', 'Nick Suzuki', MTL, 'Chandail'],
-        ['J-RN', 'Ryan Nugent-Hopkins', EDM, 'Chandail · Numéro à vérifier'],
-        ['J-WN', 'William Nylander', TOR, 'Chandail · Numéro à vérifier'],
+        ['J-RN', 'Ryan Nugent-Hopkins', EDM, 'Chandail'],
+        ['J-WN', 'William Nylander', TOR, 'Chandail'],
       ],
     },
     {
@@ -404,19 +405,19 @@ export const TIM_HORTONS_2023_24 = buildPreset({
       odds: '1:7200',
       // Alex Newhook : Colorado (Checklist Center, Breakninja), Montréal (TCDb).
       cards: [
-        ['S-AN', 'Alex Newhook', COL, 'Autographe · Numéro à vérifier · Équipe à vérifier'],
-        ['S-AT', 'Alex Tuch', BUF, 'Autographe · Numéro à vérifier'],
-        ['S-CJ', 'Calle Jarnkrok', TOR, 'Autographe · Numéro à vérifier'],
-        ['S-DB', 'Drake Batherson', OTT, 'Autographe · Numéro à vérifier'],
-        ['S-DP', 'David Perron', DET, 'Autographe · Numéro à vérifier'],
-        ['S-EB', 'Evan Bouchard', EDM, 'Autographe · Numéro à vérifier'],
-        ['S-GV', 'Gabe Vilardi', LAK, 'Autographe · Numéro à vérifier'],
-        ['S-JM', 'J.T. Miller', VAN, 'Autographe · Numéro à vérifier'],
-        ['S-JS', 'Jaccob Slavin', CAR, 'Autographe · Numéro à vérifier'],
+        ['S-AN', 'Alex Newhook', COL, 'Autographe · Équipe à vérifier'],
+        ['S-AT', 'Alex Tuch', BUF, 'Autographe'],
+        ['S-CJ', 'Calle Jarnkrok', TOR, 'Autographe'],
+        ['S-DB', 'Drake Batherson', OTT, 'Autographe'],
+        ['S-DP', 'David Perron', DET, 'Autographe'],
+        ['S-EB', 'Evan Bouchard', EDM, 'Autographe'],
+        ['S-GV', 'Gabe Vilardi', LAK, 'Autographe'],
+        ['S-JM', 'J.T. Miller', VAN, 'Autographe'],
+        ['S-JS', 'Jaccob Slavin', CAR, 'Autographe'],
         ['S-MC', 'Maxime Comtois', ANA, 'Autographe'],
-        ['S-NE', 'Nikolaj Ehlers', WPG, 'Autographe · Numéro à vérifier'],
+        ['S-NE', 'Nikolaj Ehlers', WPG, 'Autographe'],
         ['S-PK', 'Peyton Krebs', BUF, 'Autographe'],
-        ['S-ST', 'Shea Theodore', VGK, 'Autographe · Numéro à vérifier'],
+        ['S-ST', 'Shea Theodore', VGK, 'Autographe'],
         ['S-TO', 'Tyler Toffoli', CGY, 'Autographe · Numéro à vérifier'],
         ['S-TT', 'Tyce Thompson', NJD, 'Autographe'],
       ],
@@ -426,13 +427,14 @@ export const TIM_HORTONS_2023_24 = buildPreset({
       name: 'NHL Jersey Relics Autographs',
       kind: 'autograph',
       odds: '1:106134',
+      note: 'Numéros déduits des initiales',
       cards: [
-        ['SJ-JE', 'Jordan Eberle', SEA, 'Autographe · chandail · Numéro à vérifier'],
-        ['SJ-JH', 'Jonathan Huberdeau', CGY, 'Autographe · chandail · Numéro à vérifier'],
-        ['SJ-JM', 'J.T. Miller', VAN, 'Autographe · chandail · Numéro à vérifier'],
-        ['SJ-KC', 'Kyle Connor', WPG, 'Autographe · chandail · Numéro à vérifier'],
-        ['SJ-MB', 'Michael Bunting', TOR, 'Autographe · chandail · Numéro à vérifier'],
-        ['SJ-ZH', 'Zach Hyman', EDM, 'Autographe · chandail · Numéro à vérifier'],
+        ['SJ-JE', 'Jordan Eberle', SEA, 'Autographe · chandail'],
+        ['SJ-JH', 'Jonathan Huberdeau', CGY, 'Autographe · chandail'],
+        ['SJ-JM', 'J.T. Miller', VAN, 'Autographe · chandail'],
+        ['SJ-KC', 'Kyle Connor', WPG, 'Autographe · chandail'],
+        ['SJ-MB', 'Michael Bunting', TOR, 'Autographe · chandail'],
+        ['SJ-ZH', 'Zach Hyman', EDM, 'Autographe · chandail'],
       ],
     },
     {
@@ -440,9 +442,10 @@ export const TIM_HORTONS_2023_24 = buildPreset({
       name: 'Superstars Signature',
       kind: 'autograph',
       odds: '1:159200',
+      note: 'Numéros déduits des initiales',
       cards: [
-        ['SA-NM', 'Nathan MacKinnon', COL, 'Autographe · 100 exemplaires · 1:159200 · Numéro à vérifier'],
-        ['SA-SC', 'Sidney Crosby', PIT, 'Autographe · 87 exemplaires · 1:182989 · Numéro à vérifier'],
+        ['SA-NM', 'Nathan MacKinnon', COL, 'Autographe · 100 exemplaires · 1:159200'],
+        ['SA-SC', 'Sidney Crosby', PIT, 'Autographe · 87 exemplaires · 1:182989'],
       ],
     },
     {

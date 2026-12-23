@@ -54,7 +54,7 @@ export function SetEditor() {
       setYear(content.set.year)
       setBrand(content.set.brand)
       setNotes(content.set.notes ?? '')
-      setSections(content.sections.map((s) => ({ id: s.id, key: s.id, name: s.name, kind: s.kind, odds: s.odds && formatOdds(s.odds), order: s.order })))
+      setSections(content.sections.map((s) => ({ id: s.id, key: s.id, name: s.name, kind: s.kind, odds: s.odds && formatOdds(s.odds), ...(s.note ? { note: s.note } : {}), order: s.order })))
       setCards(
         sortCards(content.cards).map((c) => ({
           id: c.id,

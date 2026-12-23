@@ -5,9 +5,10 @@
  * - Checklist Center : https://www.checklistcenter.com/2023-upper-deck-tim-hortons-legends-hockey-card-checklist/
  * - Breakninja : https://www.breakninja.com/hockeycards/2023-Tim-Hortons-Legends-Hockey-Checklist.php
  * - SportsCardChecklist (numéros; n'a pas la section Championship Resume) et Canadian Hockey Cards : https://www.canadianhockeycards.com/THLegends_Tim_Hortons_2023.htm
- * - Codes J- : TCDb. Codes A- et LSS- : le préfixe est confirmé (A-CC, A-GH, LSS-JH), les autres suivent les initiales
- *   et portent « Numéro à vérifier ». Préfixe des Autograph Jersey Relics (« AJ- ») et des Legends Signatures (« LS- ») non confirmé.
- * - Cotes des Legends Signatures : Cardboard Connection.
+ * - Codes J- : TCDb. Codes A- et LSS- : le préfixe est confirmé (A-CC, A-GH, LSS-JH), les autres suivent les mêmes initiales,
+ *   sauf LSS-BU (Bucyk) : « Numéro à vérifier ». Aucun code confirmé pour les Autograph Jersey Relics (« AJ- ») ni les
+ *   Legends Signatures (« LS- ») : note sur ces deux sections.
+ * - Cotes des Legends Signatures : Cardboard Connection seulement (« Cote à vérifier »).
  * Équipes corrigées : « Los Angeles Angels » → Kings (18, 20, 53), « Tampa Bay Lightnings » → Lightning (74).
  * Aucune source ne donne l'équipe des anciens de la LNH sur les autographes et chandails : laissée vide.
  * Exclus : les 7 chandails signés et encadrés (prix, pas des cartes).
@@ -315,21 +316,21 @@ export const TIM_HORTONS_2023_LEGENDES = buildPreset({
       kind: 'autograph',
       odds: '1:7200',
       cards: [
-        ['A-AM', 'Andy Moog', undefined, 'Autographe · Numéro à vérifier'],
-        ['A-BB', 'Bob Baun', undefined, 'Autographe · Numéro à vérifier'],
-        ['A-BH', 'Brett Hull', undefined, 'Autographe · Numéro à vérifier'],
+        ['A-AM', 'Andy Moog', undefined, 'Autographe'],
+        ['A-BB', 'Bob Baun', undefined, 'Autographe'],
+        ['A-BH', 'Brett Hull', undefined, 'Autographe'],
         ['A-CC', 'Chris Chelios', undefined, 'Autographe'],
-        ['A-DG', 'Danielle Goyette', CAN, 'Autographe · Numéro à vérifier'],
-        ['A-DH', 'Dale Hawerchuk', undefined, 'Autographe · Numéro à vérifier'],
-        ['A-DP', 'Denis Potvin', undefined, 'Autographe · Numéro à vérifier'],
+        ['A-DG', 'Danielle Goyette', CAN, 'Autographe'],
+        ['A-DH', 'Dale Hawerchuk', undefined, 'Autographe'],
+        ['A-DP', 'Denis Potvin', undefined, 'Autographe'],
         ['A-GH', 'Geraldine Heaney', CAN, 'Autographe'],
-        ['A-JG', 'Jean-Sébastien Giguère', undefined, 'Autographe · Numéro à vérifier'],
-        ['A-JH', 'Jayna Hefford', CAN, 'Autographe · Numéro à vérifier'],
-        ['A-KS', 'Kim St-Pierre', CAN, 'Autographe · Numéro à vérifier'],
-        ['A-LR', 'Luc Robitaille', undefined, 'Autographe · Numéro à vérifier'],
-        ['A-MR', 'Manon Rhéaume', CAN, 'Autographe · Numéro à vérifier'],
-        ['A-RE', 'Ron Ellis', undefined, 'Autographe · Numéro à vérifier'],
-        ['A-RW', 'Ray Whitney', undefined, 'Autographe · Numéro à vérifier'],
+        ['A-JG', 'Jean-Sébastien Giguère', undefined, 'Autographe'],
+        ['A-JH', 'Jayna Hefford', CAN, 'Autographe'],
+        ['A-KS', 'Kim St-Pierre', CAN, 'Autographe'],
+        ['A-LR', 'Luc Robitaille', undefined, 'Autographe'],
+        ['A-MR', 'Manon Rhéaume', CAN, 'Autographe'],
+        ['A-RE', 'Ron Ellis', undefined, 'Autographe'],
+        ['A-RW', 'Ray Whitney', undefined, 'Autographe'],
       ],
     },
     {
@@ -338,21 +339,21 @@ export const TIM_HORTONS_2023_LEGENDES = buildPreset({
       kind: 'autograph',
       odds: '1:30196',
       cards: [
-        ['LSS-AB', 'Andy Bathgate', undefined, 'Autographe · Numéro à vérifier'],
-        ['LSS-AJ', 'Angela James', CAN, 'Autographe · Numéro à vérifier'],
-        ['LSS-BP', 'Brad Park', undefined, 'Autographe · Numéro à vérifier'],
+        ['LSS-AB', 'Andy Bathgate', undefined, 'Autographe'],
+        ['LSS-AJ', 'Angela James', CAN, 'Autographe'],
+        ['LSS-BP', 'Brad Park', undefined, 'Autographe'],
         ['LSS-BU', 'Johnny Bucyk', undefined, 'Autographe · Numéro à vérifier'],
-        ['LSS-CC', 'Cassie Campbell', CAN, 'Autographe · Numéro à vérifier'],
-        ['LSS-CP', 'Chris Pronger', undefined, 'Autographe · Numéro à vérifier'],
-        ['LSS-DG', 'Danielle Goyette', CAN, 'Autographe · Numéro à vérifier'],
-        ['LSS-FM', 'Frank Mahovlich', undefined, 'Autographe · Numéro à vérifier'],
-        ['LSS-HW', 'Hayley Wickenheiser', CAN, 'Autographe · Numéro à vérifier', ['Haley Wickenheiser']],
-        ['LSS-JB', 'Johnny Bower', undefined, 'Autographe · Numéro à vérifier'],
+        ['LSS-CC', 'Cassie Campbell', CAN, 'Autographe'],
+        ['LSS-CP', 'Chris Pronger', undefined, 'Autographe'],
+        ['LSS-DG', 'Danielle Goyette', CAN, 'Autographe'],
+        ['LSS-FM', 'Frank Mahovlich', undefined, 'Autographe'],
+        ['LSS-HW', 'Hayley Wickenheiser', CAN, 'Autographe', ['Haley Wickenheiser']],
+        ['LSS-JB', 'Johnny Bower', undefined, 'Autographe'],
         ['LSS-JH', 'Jayna Hefford', CAN, 'Autographe'],
-        ['LSS-PF', 'Peter Forsberg', undefined, 'Autographe · Numéro à vérifier'],
-        ['LSS-PL', 'Pat LaFontaine', undefined, 'Autographe · Numéro à vérifier'],
-        ['LSS-RV', 'Rogie Vachon', undefined, 'Autographe · Numéro à vérifier'],
-        ['LSS-TL', 'Ted Lindsay', undefined, 'Autographe · Numéro à vérifier'],
+        ['LSS-PF', 'Peter Forsberg', undefined, 'Autographe'],
+        ['LSS-PL', 'Pat LaFontaine', undefined, 'Autographe'],
+        ['LSS-RV', 'Rogie Vachon', undefined, 'Autographe'],
+        ['LSS-TL', 'Ted Lindsay', undefined, 'Autographe'],
       ],
     },
     {
@@ -360,14 +361,15 @@ export const TIM_HORTONS_2023_LEGENDES = buildPreset({
       name: 'Legends Autograph Jersey Relics',
       kind: 'autograph',
       odds: '1:89151',
+      note: 'Numéros déduits des initiales',
       // AJ-LM : Larry Murphy (Checklist Center, SportsCardChecklist, Cardboard Connection); Breakninja dit Larry Robinson.
       cards: [
-        ['AJ-DG', 'Doug Gilmour', undefined, 'Autographe · chandail · Numéro à vérifier'],
-        ['AJ-DH', 'Dale Hawerchuk', undefined, 'Autographe · chandail · Numéro à vérifier'],
-        ['AJ-HW', 'Hayley Wickenheiser', CAN, 'Autographe · chandail · Numéro à vérifier', ['Haley Wickenheiser']],
-        ['AJ-LM', 'Larry Murphy', undefined, 'Autographe · chandail · Numéro et joueur à vérifier'],
-        ['AJ-LR', 'Luc Robitaille', undefined, 'Autographe · chandail · Numéro à vérifier'],
-        ['AJ-PC', 'Paul Coffey', undefined, 'Autographe · chandail · Numéro à vérifier'],
+        ['AJ-DG', 'Doug Gilmour', undefined, 'Autographe · chandail'],
+        ['AJ-DH', 'Dale Hawerchuk', undefined, 'Autographe · chandail'],
+        ['AJ-HW', 'Hayley Wickenheiser', CAN, 'Autographe · chandail', ['Haley Wickenheiser']],
+        ['AJ-LM', 'Larry Murphy', undefined, 'Autographe · chandail · Joueur à vérifier'],
+        ['AJ-LR', 'Luc Robitaille', undefined, 'Autographe · chandail'],
+        ['AJ-PC', 'Paul Coffey', undefined, 'Autographe · chandail'],
       ],
     },
     {
@@ -375,10 +377,11 @@ export const TIM_HORTONS_2023_LEGENDES = buildPreset({
       name: 'Legends Signatures',
       kind: 'autograph',
       odds: '1:94544',
+      note: 'Numéros déduits des initiales',
       cards: [
-        ['LS-ML', 'Mario Lemieux', undefined, 'Autographe · 66 exemplaires · 1:141831 · Numéro à vérifier'],
-        ['LS-PR', 'Patrick Roy', undefined, 'Autographe · 33 exemplaires · 1:283661 · Numéro à vérifier'],
-        ['LS-WG', 'Wayne Gretzky', undefined, 'Autographe · 99 exemplaires · 1:94544 · Numéro à vérifier'],
+        ['LS-ML', 'Mario Lemieux', undefined, 'Autographe · 66 exemplaires · 1:141831 · Cote à vérifier'],
+        ['LS-PR', 'Patrick Roy', undefined, 'Autographe · 33 exemplaires · 1:283661 · Cote à vérifier'],
+        ['LS-WG', 'Wayne Gretzky', undefined, 'Autographe · 99 exemplaires · 1:94544 · Cote à vérifier'],
       ],
     },
   ],

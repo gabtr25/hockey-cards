@@ -51,6 +51,7 @@ const checkSection: Check = (s) => {
   if (!isStr(s.name)) return 'name'
   if (!isStr(s.kind) || !KINDS.includes(s.kind)) return 'kind'
   if (!isOptStr(s.odds)) return 'odds'
+  if (!isOptStr(s.note)) return 'note'
   if (!isNum(s.order)) return 'order'
   return null
 }

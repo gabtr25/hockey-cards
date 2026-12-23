@@ -18,6 +18,8 @@ export interface SectionDef {
   name: string
   kind: SectionKind
   odds?: string
+  /** Remarque affichée dans l'en-tête de la section. */
+  note?: string
   cards: CardRow[]
 }
 
@@ -56,6 +58,7 @@ export function buildPreset(def: PresetDef): PresetSet {
     const sectionId = `${def.id}:${s.slug}`
     const section: Section = { id: sectionId, setId: def.id, name: s.name, kind: s.kind, order: i }
     if (s.odds) section.odds = s.odds
+    if (s.note) section.note = s.note
     sections.push(section)
     s.cards.forEach(([number, player, team, details, aliases], j) => {
       const card: Card = { id: `${def.id}:${number}`, setId: def.id, sectionId, number, player, order: j }

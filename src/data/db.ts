@@ -31,6 +31,8 @@ export interface Section {
   kind: SectionKind
   /** Cote telle qu'imprimée, ex. « 1:8 ». */
   odds?: string
+  /** Remarque sur toute la section, ex. « Numéros déduits des initiales ». */
+  note?: string
   order: number
 }
 

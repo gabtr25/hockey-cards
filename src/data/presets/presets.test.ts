@@ -294,6 +294,33 @@ describe('sets plus anciens : nombre de cartes et cotes par section (sources)', 
   })
 })
 
+it('sets plus anciens : « à vérifier » seulement pour les vrais doutes', () => {
+  const older = PRESET_SETS.filter((p) => p.set.year < '2024-25')
+  const flagged = older.flatMap((p) => p.cards.filter((c) => /à vérifier/i.test(c.details ?? '')).map((c) => [c.id, c.details]))
+  expect(Object.fromEntries(flagged)).toEqual({
+    'th-2023-24:S-AN': 'Autographe · Équipe à vérifier',
+    'th-2023-24:S-TO': 'Autographe · Numéro à vérifier',
+    'th-2022-23:DP-1': 'Échange postal · 1 573 exemplaires · Joueur à vérifier',
+    'th-2023-legendes:LSS-BU': 'Autographe · Numéro à vérifier',
+    'th-2023-legendes:AJ-LM': 'Autographe · chandail · Joueur à vérifier',
+    'th-2023-legendes:LS-ML': 'Autographe · 66 exemplaires · 1:141831 · Cote à vérifier',
+    'th-2023-legendes:LS-PR': 'Autographe · 33 exemplaires · 1:283661 · Cote à vérifier',
+    'th-2023-legendes:LS-WG': 'Autographe · 99 exemplaires · 1:94544 · Cote à vérifier',
+    'th-2021-22:89': 'Équipe à vérifier',
+    'th-2021-22:WGT-1': '1 500 exemplaires (à vérifier)',
+  })
+})
+
+it('note de section : seulement là où aucun code n’est confirmé', () => {
+  const noted = PRESET_SETS.flatMap((p) => p.sections.filter((s) => s.note).map((s) => [s.id, s.note]))
+  expect(noted).toEqual(
+    ['th-2023-24:sj', 'th-2023-24:sa', 'th-2023-legendes:aj', 'th-2023-legendes:ls', 'th-2021-22:sj', 'th-2021-22:sa'].map((id) => [
+      id,
+      'Numéros déduits des initiales',
+    ]),
+  )
+})
+
 it('fiches légères (index.ts) : identiques au contenu de chaque fichier', () => {
   expect(PRESETS.map((p) => ({ id: p.id, name: p.name, year: p.year, featured: p.featured, cardCount: p.cardCount }))).toEqual(
     PRESET_SETS.map((p) => ({ id: p.set.id, name: p.set.name, year: p.set.year, featured: p.featured, cardCount: p.cards.length })),

@@ -402,7 +402,7 @@ export const TIM_HORTONS_2022_23 = buildPreset({
       odds: '1:12000',
       // Les listes disent « TBA »; SportsCardsPro donne DP-1 Juraj Slafkovsky (premier choix de 2022).
       cards: [
-        ['DP-1', 'Juraj Slafkovsky', MTL, 'Échange postal · 1 573 exemplaires'],
+        ['DP-1', 'Juraj Slafkovsky', MTL, 'Échange postal · 1 573 exemplaires · Joueur à vérifier'],
       ],
     },
     {
@@ -474,7 +474,7 @@ export const TIM_HORTONS_2022_23 = buildPreset({
       kind: 'autograph',
       odds: '1:188800',
       cards: [
-        ['SA-NM', 'Nathan MacKinnon', COL, 'Autographe · 100 exemplaires · 1:188800 · Numéro à vérifier'],
+        ['SA-NM', 'Nathan MacKinnon', COL, 'Autographe · 100 exemplaires · 1:188800'],
         ['SA-SC', 'Sidney Crosby', PIT, 'Autographe · 87 exemplaires · 1:217012'],
       ],
     },
